@@ -98,6 +98,23 @@ input[type=range]{width:100%;accent-color:var(--court)}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hd button{min-height:40px;font-size:13px;padding:0 12px}
 @media (prefers-reduced-motion:no-preference){.fill{transition:width .06s linear}}
+:root{--ax:#C4423A;--ay:#2A8A66;--az:#1D5FA6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ax:#F07A70;--ay:#4CC38A;--az:#4C97E0}}
+:root[data-theme="dark"]{--ax:#F07A70;--ay:#4CC38A;--az:#4C97E0}
+.sw{display:flex;gap:12px;align-items:center;min-height:48px;cursor:pointer}
+.sw input{width:22px;height:22px;flex:none;accent-color:var(--court)}
+.sw small{color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin-top:8px}
+.legend span{padding-bottom:1px;border-bottom:3px solid}
+.lx{color:var(--ax);border-bottom-style:solid!important}
+.ly{color:var(--ay);border-bottom-style:dashed!important}
+.lz{color:var(--az);border-bottom-style:dotted!important}
+.axrows{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.axrows div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.axrows div.dom{outline:2px solid var(--court)}
+.axrows b{font-variant-numeric:tabular-nums}
+.small{font-size:13px;color:var(--muted)}
+.tiltline{margin:12px 0 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -119,6 +136,18 @@ input[type=range]{width:100%;accent-color:var(--court)}
   <section>
     <h2>Shot</h2>
     <div id="shots" class="chips" role="group" aria-label="Shot type"></div>
+  </section>
+
+  <section class="card">
+    <label class="sw" for="axisMode"><input id="axisMode" type="checkbox"><span><b>3-axis view</b><br><small>Try it: see x, y and z movement and phone tilt.</small></span></label>
+    <div id="axisLive" hidden>
+      <canvas id="live3" aria-label="Live x, y and z acceleration"></canvas>
+      <div class="legend"><span class="lx">x across screen</span><span class="ly">y along phone</span><span class="lz">z out of screen</span></div>
+      <div class="row" style="margin-top:12px;align-items:center">
+        <button id="neutralBtn" type="button">Set ready position</button>
+        <span id="neutralTxt" class="small">Optional. Tilt is then shown relative to your ready stance.</span>
+      </div>
+    </div>
   </section>
 
   <section class="card" aria-live="polite">
@@ -205,6 +234,14 @@ function analyze(samples, shotKey, minPeak){
     }
   }
   let peakAcc=0; for(let k=si;k<=ei;k++) peakAcc=Math.max(peakAcc,samples[k].a||0);
+  let axes=null, tilt=null, series=null;
+  if(samples[0].ax!==undefined){
+    const sm3=key=>{const v=samples.map(s=>s[key]||0);return v.map((x,i)=>(v[Math.max(0,i-1)]+x+v[Math.min(n-1,i+1)])/3);};
+    const ax=sm3('ax'), ay=sm3('ay'), az=sm3('az');
+    const pk=a=>{let m=0,sg=0;for(let i=si;i<=ei;i++){if(Math.abs(a[i])>m){m=Math.abs(a[i]);sg=a[i];}}return {peak:m,signed:sg};};
+    axes={x:pk(ax),y:pk(ay),z:pk(az)}; series={ax,ay,az};
+    const p=samples[pi]; if(p.ob!=null && p.og!=null) tilt={beta:p.ob,gamma:p.og};
+  }
   const sh=SHOTS[shotKey];
   const sc={
     speed:rangeScore(peak,sh.speed),
@@ -227,7 +264,7 @@ function analyze(samples, shotKey, minPeak){
   const tips=cand.slice(0,2).map(c=>c.tip);
   if(!tips.length) tips.push(['Clean swing. Repeat it.','Clean swing']);
   const verdict=score>=85?'Excellent':score>=70?'Good':score>=50?'Getting there':'Needs work';
-  return {shot:shotKey,peak,peakAcc,dur,peakFrac,bumps,sc,score,tips,verdict,ts,gs,si,ei,pi};
+  return {shot:shotKey,peak,peakAcc,dur,peakFrac,bumps,sc,score,tips,verdict,ts,gs,si,ei,pi,axes,tilt,series};
 }
 /*ANALYSIS_END*/
 
@@ -285,12 +322,93 @@ function feed(s){
 function onMotion(e){
   const r=e.rotationRate; if(!r||r.alpha==null) return;
   const g=Math.hypot(r.alpha,r.beta,r.gamma);
-  let a=0; const l=e.acceleration, ag=e.accelerationIncludingGravity;
-  if(l&&l.x!=null) a=Math.hypot(l.x,l.y,l.z);
-  else if(ag&&ag.x!=null) a=Math.abs(Math.hypot(ag.x,ag.y,ag.z)-9.81);
+  let ax=0, ay=0, az=0; const l=e.acceleration, ag=e.accelerationIncludingGravity;
+  if(l&&l.x!=null){ ax=l.x; ay=l.y; az=l.z; }
+  else if(ag&&ag.x!=null){
+    if(!grav) grav={x:ag.x,y:ag.y,z:ag.z};
+    grav.x=0.9*grav.x+0.1*ag.x; grav.y=0.9*grav.y+0.1*ag.y; grav.z=0.9*grav.z+0.1*ag.z;
+    ax=ag.x-grav.x; ay=ag.y-grav.y; az=ag.z-grav.z;
+  }
+  const a=Math.hypot(ax,ay,az);
   if(!gotData){ gotData=true; clearTimeout(watchdog); setPill('Live','live'); setNotice(''); $('state').textContent='Ready. Swing when you like.'; }
-  feed({t:performance.now(),g,a});
+  feed({t:performance.now(),g,a,ax,ay,az,ob:ori.b,og:ori.g});
+  pushLive3(ax,ay,az);
 }
+function onOri(e){ ori.b=e.beta; ori.g=e.gamma; }
+
+/* 3-axis view */
+let axisMode=false, grav=null, neutral=null, raf3=0; const liveBuf=[], ori={b:null,g:null};
+try{ axisMode=localStorage.getItem('pl_axis')==='1'; }catch(e){}
+$('axisMode').checked=axisMode; $('axisLive').hidden=!axisMode;
+$('axisMode').addEventListener('change',e=>{
+  axisMode=e.target.checked; $('axisLive').hidden=!axisMode;
+  try{localStorage.setItem('pl_axis',axisMode?'1':'0');}catch(_){}
+  if(axisMode) requestAnimationFrame(drawLive3); renderResult();
+});
+function pushLive3(ax,ay,az){
+  liveBuf.push([ax,ay,az]); if(liveBuf.length>180) liveBuf.shift();
+  if(axisMode && !raf3) raf3=requestAnimationFrame(drawLive3);
+}
+function plot3(c,xs,arrs,scale,shade){
+  const dpr=window.devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); }
+  const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  const cs=getComputedStyle(document.documentElement), col=n=>cs.getPropertyValue(n).trim();
+  const padX=6, padY=18, X=u=>padX+u*(w-2*padX), Y=v=>h/2-v/scale*(h/2-padY);
+  if(shade){ x.fillStyle=col('--track'); x.fillRect(X(shade[0]),0,X(shade[1])-X(shade[0]),h); }
+  x.strokeStyle=col('--line'); x.lineWidth=1; x.beginPath(); x.moveTo(padX,h/2+.5); x.lineTo(w-padX,h/2+.5); x.stroke();
+  const colors=['--ax','--ay','--az'], dashes=[[],[7,4],[2,3]];
+  arrs.forEach((a,k)=>{
+    x.strokeStyle=col(colors[k]); x.lineWidth=2; x.lineJoin='round'; x.setLineDash(dashes[k]); x.beginPath();
+    a.forEach((v,i)=>{ const px=X(xs[i]), py=Y(Math.max(-scale,Math.min(scale,v))); i?x.lineTo(px,py):x.moveTo(px,py); });
+    x.stroke();
+  });
+  x.setLineDash([]); x.fillStyle=col('--muted'); x.font='12px '+col('--body');
+  x.fillText('+'+Math.round(scale)+' m/s²',padX,12); x.fillText('−'+Math.round(scale),padX,h-4);
+}
+function drawLive3(){
+  raf3=0; const c=$('live3'); if(!c||$('axisLive').hidden||!c.clientWidth) return;
+  const n=liveBuf.length;
+  let m=0; liveBuf.forEach(v=>v.forEach(q=>{m=Math.max(m,Math.abs(q));}));
+  const xs=liveBuf.map((_,i)=>(i+180-n)/179);
+  plot3(c,xs,[0,1,2].map(k=>liveBuf.map(v=>v[k])),Math.max(20,m*1.1),null);
+}
+function drawChart3(r){
+  const c=$('chart3'); if(!c||!r.series) return;
+  const T=r.ts[r.ts.length-1]||1, xs=r.ts.map(t=>t/T), S=r.series;
+  let m=0; [S.ax,S.ay,S.az].forEach(a=>a.forEach(q=>{m=Math.max(m,Math.abs(q));}));
+  plot3(c,xs,[S.ax,S.ay,S.az],Math.max(15,m*1.1),[r.ts[r.si]/T,r.ts[r.ei]/T]);
+}
+const sgn=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
+function axisHTML(r){
+  if(!r.axes) return '<p class="empty" style="margin-top:14px">No x, y, z data for this swing.</p>';
+  const A=r.axes, names={x:'x across the screen',y:'y along the phone',z:'z out of the screen'};
+  const dom=['x','y','z'].sort((p,q)=>A[q].peak-A[p].peak)[0];
+  let h='<h2 style="margin-top:18px">3-axis movement</h2><canvas id="chart3" aria-label="Acceleration on x, y and z during the swing"></canvas>'+
+    '<div class="legend"><span class="lx">x</span><span class="ly">y</span><span class="lz">z</span></div>'+
+    '<div class="axrows">'+['x','y','z'].map(k=>'<div'+(k===dom?' class="dom"':'')+'><span class="l'+k+'" style="border:0">'+names[k]+'</span><b>'+sgn(A[k].signed)+' m/s²</b></div>').join('')+'</div>';
+  if(r.tilt){
+    const nb=r.neutral;
+    h+='<p class="tiltline">Phone tilt at peak speed: front-back '+Math.round(r.tilt.beta)+'°'+(nb?' ('+sgn(r.tilt.beta-nb.b)+'° from ready)':'')+
+       ', sideways '+Math.round(r.tilt.gamma)+'°'+(nb?' ('+sgn(r.tilt.gamma-nb.g)+'° from ready)':'')+'.</p>';
+    const mine=swings.filter(s=>s.shot===r.shot&&s.tilt&&!s.demo).slice(-5);
+    if(mine.length>=3){
+      const sd=k=>{const m=mine.reduce((a,s)=>a+s.tilt[k],0)/mine.length;return Math.sqrt(mine.reduce((a,s)=>a+(s.tilt[k]-m)**2,0)/mine.length);};
+      h+='<p class="small" style="margin:6px 0 0">Tilt varied by about ±'+Math.round(Math.max(sd('beta'),sd('gamma')))+'° across your last '+mine.length+' '+SHOTS[r.shot].label.toLowerCase()+'s. Lower means a more repeatable racket face.</p>';
+    }
+  }else h+='<p class="small" style="margin:12px 0 0">No tilt data from this phone or browser.</p>';
+  return h;
+}
+$('neutralBtn').addEventListener('click',()=>{
+  if(ori.b==null){ $('neutralTxt').textContent='No tilt data yet. Press Start session first.'; return; }
+  let s=3; $('neutralTxt').textContent='Get into your ready stance… '+s;
+  const iv=setInterval(()=>{ s--;
+    if(s>0){ $('neutralTxt').textContent='Get into your ready stance… '+s; return; }
+    clearInterval(iv); neutral={b:ori.b,g:ori.g};
+    $('neutralTxt').textContent='Ready position set ('+Math.round(neutral.b)+'° front-back, '+Math.round(neutral.g)+'° sideways).';
+    if(navigator.vibrate) try{navigator.vibrate(60);}catch(e){}
+  },1000);
+});
 
 async function start(){
   if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){
@@ -299,7 +417,8 @@ async function start(){
     }catch(e){ setPill('Blocked','warn'); setNotice('Could not ask for motion access. Open this file in Safari or Chrome and try again.'); return; }
   }
   window.addEventListener('devicemotion',onMotion);
-  running=true; gotData=false; buf=[]; cur=null;
+  window.addEventListener('deviceorientation',onOri);
+  running=true; gotData=false; buf=[]; cur=null; grav=null;
   $('startBtn').textContent='Stop session'; $('startBtn').classList.add('running');
   setPill('Waiting…','warn'); $('state').textContent='Waiting for sensors…';
   watchdog=setTimeout(()=>{ if(!gotData){ setPill('No data','warn');
@@ -308,7 +427,8 @@ async function start(){
   if(speakOn && 'speechSynthesis' in window){ try{ speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} }
 }
 function stop(){
-  window.removeEventListener('devicemotion',onMotion); running=false; clearTimeout(watchdog);
+  window.removeEventListener('devicemotion',onMotion); window.removeEventListener('deviceorientation',onOri);
+  running=false; clearTimeout(watchdog);
   try{ wake&&wake.release(); }catch(e){} wake=null;
   $('startBtn').textContent='Start session'; $('startBtn').classList.remove('running');
   setPill('Idle',''); setLive(0); setNotice(''); $('state').textContent='Session paused.';
@@ -325,13 +445,15 @@ function demoSwing(){
   const peak=lerp(sh.speed[0]*0.85,sh.speed[1]*1.1,Math.random());
   const dur=lerp(sh.dur[0]*0.9,sh.dur[1]*1.1,Math.random());
   const D=dur/0.695, backMs=220, gapMs=90, step=16;
+  const tb=65+Math.random()*20, tg=(Math.random()-0.5)*20;
   const total=250+backMs+gapMs+D+200; const out=[]; let t=0;
   for(let x=0;x<total;x+=step){
     let g=15;
     const bx=x-250; if(bx>0&&bx<backMs) g+=0.3*peak*Math.sin(Math.PI*bx/backMs);
     const fx=x-(250+backMs+gapMs); if(fx>0&&fx<D){ const u=fx/D; g+=peak*Math.pow(Math.sin(Math.PI*Math.pow(u,1.609)),1.2); }
     g*=1+(Math.random()-0.5)*0.06;
-    out.push({t:t,g:g,a:g/38}); t+=step;
+    const a=g/38, nz=()=>1+(Math.random()-0.5)*0.2;
+    out.push({t:t,g:g,a:a,ax:a*0.25*nz(),ay:-a*0.9*nz(),az:a*0.35*nz(),ob:tb+(Math.random()-0.5)*4,og:tg+(Math.random()-0.5)*4}); t+=step;
   }
   const r=analyze(out,shot,thr().minPeak);
   if(r) addSwing(r,true);
@@ -340,7 +462,7 @@ $('demoBtn').addEventListener('click',demoSwing);
 
 /* results */
 function addSwing(r,demo){
-  r.demo=demo; r.n=swings.length+1; swings.push(r); selected=swings.length-1;
+  r.demo=demo; r.n=swings.length+1; r.neutral=neutral?{b:neutral.b,g:neutral.g}:null; swings.push(r); selected=swings.length-1;
   if(!demo && navigator.vibrate) try{navigator.vibrate(30);}catch(e){}
   renderResult(); renderSummary();
   $('state').textContent=(demo?'Demo swing scored. ':'Scored. ')+'Swing again when ready.';
@@ -368,8 +490,9 @@ function renderResult(){
     metric('Hitting phase',Math.round(r.dur)+' ms',sh.dur[0]+'–'+sh.dur[1]+' ms',r.dur,sh.dur[0],sh.dur[1],0,800,r.sc.dur)+
     '<div class="smooth"><span>Smoothness</span><b>'+smoothTxt+'</b></div>'+
     '<canvas id="chart" aria-label="Racket speed during the swing"></canvas>'+
-    '<ul class="tips">'+r.tips.map(t=>'<li>'+t[0]+'</li>').join('')+'</ul>';
-  drawChart(r);
+    '<ul class="tips">'+r.tips.map(t=>'<li>'+t[0]+'</li>').join('')+'</ul>'+
+    (axisMode?axisHTML(r):'');
+  drawChart(r); if(axisMode) drawChart3(r);
 }
 function drawChart(r){
   const c=$('chart'); if(!c) return;
