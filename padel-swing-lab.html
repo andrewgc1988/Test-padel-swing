@@ -1435,6 +1435,7 @@ function fitPathCam(orbit){
   const hs=r.hs||1; if((orbit._hs||1)!==hs){ orbit._hs=hs; orbit.setDef({yaw:-0.7*hs,pitch:0.35,dist:orbit.cam.dist,target:[0,0,0]}); }
   let ext=0.3; for(const p of a.pts) ext=Math.max(ext,V.len(p));
   ext=Math.max(ext,RACKET_LEN+0.15);
+  { const pb=pathBall(r); if(pb){ const g=pb.sc.hand[pb.sc.pk][2], H=pb.sc.pl.H, top=Math.max(H,g+0.2); ext=Math.max(ext,0.62*top+0.3); orbit.cam.target=[0,-0.1,top*0.48-g]; } }
   const pb=pathBall(r); if(pb) for(const p of pb.inP.concat(pb.outP)) ext=Math.max(ext,0.8*V.len(p));
   if(S.target) for(const p of S.target.pts) ext=Math.max(ext,V.len(p));
   orbit.cam.dist=clamp(ext*2.3+0.6,1.4,14);
@@ -1467,7 +1468,8 @@ function drawPath3d(c,orbit,inPage,tau){
   if(inPage) $('rampMax').textContent=`${rmax} m/s`;
   ctx.clearRect(0,0,w,h);
   let zmin=0; for(const P of [cur,tgt]) if(P) for(const p of P.pts) zmin=Math.min(zmin,p[2]);
-  const zf=zmin-0.12, G=1.5;
+  const pb0=cur?pathBall(r):null, ground=pb0?-pb0.sc.hand[pb0.sc.pk][2]:null;
+  const zf=ground!=null?Math.min(ground,zmin-0.05):zmin-0.12, G=1.5;
   ctx.strokeStyle=K.line; ctx.lineWidth=1; ctx.beginPath();
   for(let g=-G;g<=G+1e-6;g+=0.5){ segTo(ctx,vw,[g,-G,zf],[g,G,zf]); segTo(ctx,vw,[-G,g,zf],[G,g,zf]); }
   ctx.stroke();
@@ -1495,11 +1497,19 @@ function drawPath3d(c,orbit,inPage,tau){
     const T=cur.t; let i=cur.ci, f=0;
     if(!still){ i=0; while(i<T.length-2&&T[i+1]<=tau) i++; f=clamp((tau-T[i])/((T[i+1]-T[i])||1),0,1); }
     const j=Math.min(T.length-1,i+1), hand=lerp3(cur.pts[i],cur.pts[j],f);
-    const rk=()=>{ if(cur.top[i]) drawRacket(ctx,vw,K,hand,V.norm(lerp3(cur.top[i],cur.top[j],f)),V.norm(lerp3(cur.face[i],cur.face[j],f))); };
-    const drawBall=()=>{ if(ball){ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1.5; if(dot3(ctx,vw,ball,0.033,6)){ ctx.fill(); ctx.stroke(); } } };
+    const tp=cur.top[i]?V.norm(lerp3(cur.top[i],cur.top[j],f)):null, fc=cur.top[i]?V.norm(lerp3(cur.face[i],cur.face[j],f)):null;
     if(!still){ ctx.strokeStyle=K.ball; ctx.lineWidth=2; if(dot3(ctx,vw,HD,0.033,6)) ctx.stroke(); } // contact point
-    // draw whichever is further from the camera first
-    if(ball&&camZ(vw,ball)>camZ(vw,V.add(hand,HD))){ drawBall(); rk(); } else { rk(); drawBall(); }
+    // body, racket and ball, the furthest from the camera drawn first
+    const prims=[];
+    if(tp){
+      if(pb){ const Hc=pb.sc.hand[pb.sc.pk], J=bodyAt(pb.sc,tau,V.add(hand,Hc),tp,fc), o={s:J.s};
+        for(const k in J){ const v=J[k]; if(Array.isArray(v)) o[k]=(k==='top'||k==='face'||k==='hf')?v:V.sub(v,Hc); }
+        o.rW=hand; o.rE=ikJoint(o.rS,reachTo(o.rS,hand,(SK.upper+SK.fore)*J.s),SK.upper*J.s,SK.fore*J.s,V.sub(o.rE,o.rS)); o.rk=V.add(hand,V.mul(tp,RACKET_LEN));
+        pushFigure(prims,ctx,vw,K,o,'body');
+      }else prims.push({z:camZ(vw,hand),d:()=>drawRacket(ctx,vw,K,hand,tp,fc)});
+    }
+    if(ball) prims.push({z:camZ(vw,ball)-0.01,d:()=>{ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1.5; if(dot3(ctx,vw,ball,0.033,6)){ ctx.fill(); ctx.stroke(); } }});
+    prims.sort((a,b)=>b.z-a.z).forEach(p=>p.d());
     ctx.fillStyle=K.fg; if(dot3(ctx,vw,hand,0.02,3.5)) ctx.fill();
   }else{
     ctx.fillStyle=K.muted; ctx.font='14px Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -1509,7 +1519,7 @@ function drawPath3d(c,orbit,inPage,tau){
   if(cur&&tgt){
     txt=`${matchPct(cur,tgt,tw)}% of this swing stays inside the target tunnel. Peak hand speed ${cur.vmax.toFixed(1)} m/s, target ${tgt.vmax.toFixed(1)} m/s.`;
     if(tgt.shot!==cur.shot) txt+=` The target is a ${SHOTS[tgt.shot].label.toLowerCase()}.`;
-  }else if(cur) txt=`Peak hand speed ${cur.vmax.toFixed(1)} m/s. The view faces the net, like the court replay. The coloured line is your hand, the hollow dot where it starts, and the racket is shown at contact. The red dashed line is the ball coming in and the yellow one the ball leaving your racket. Tap Replay to watch the racket and the ball move. Tap Set as target to keep this swing as your model, then compare the swings after it.`;
+  }else if(cur) txt=`Peak hand speed ${cur.vmax.toFixed(1)} m/s. The view faces the net, like the court replay. The coloured line is your hand, the hollow dot where it starts, and you and the racket are shown at contact. The red dashed line is the ball coming in and the yellow one the ball leaving your racket. Tap Replay to watch the racket and the ball move. Tap Set as target to keep this swing as your model, then compare the swings after it.`;
   else if(tgt) txt='Target saved. Swing to compare.';
   if(inPage){ $('matchTxt').textContent=txt; return; }
   // full screen: speed key and a one-line summary drawn on the canvas
@@ -1591,7 +1601,7 @@ function courtScene(r){
   const Sd=SIT[sh], mx=q=>[q[0]*pl.hs,q[1],q[2]||0], segs=[]; let Tin=0;
   if(Sd.inc){ let a=mx(Sd.inc[0]); for(let i=1;i<Sd.inc.length;i++){ const [q,T]=Sd.inc[i], b=q==='C'?C:mx(q); segs.push({a,b,T,t0:Tin}); Tin+=T; a=b; } }
   const target=spot.target, land=sim.land, tdist=ok&&land?Math.hypot(land[0]-target[0],land[1]-target[1]):null;
-  r._sc={key,L,sim,C,hand,top:sw.top,face:sw.face,t:sw.t,pk:sw.pk,i0:sw.i0,i1:sw.i1,tc:sw.t[sw.pk],
+  r._sc={key,shot:r.shot,L,sim,C,hand,top:sw.top,face:sw.face,t:sw.t,pk:sw.pk,i0:sw.i0,i1:sw.i1,tc:sw.t[sw.pk],
     body:{x:Hc[0]+ph.side*pl.hs*0.28*pl.H,y:Hc[1]-0.14*pl.H},pl,inc,inT:inc.T,ok,az,aimed,segs,Tin,target,tdist,others:othersFor(sh,pl)};
   return r._sc;
 }
@@ -1713,6 +1723,26 @@ function drawCourtStatic(ctx,vw,K){
   for(const sx of [-1,1]) segTo(ctx,vw,[sx*W,0,0],[sx*W,0,COURT.netPost]);
   ctx.stroke();
 }
+/* The player's body in the replays: the technique guide's moves for the shot (turn, step, contact, finish, recover),
+   timed so its contact lines up with yours and placed so its hand meets your hand at contact. The racket arm follows your real swing. */
+const TECH_KEYS={};
+function techKeysFor(k){
+  if(TECH_KEYS[k]) return TECH_KEYS[k];
+  const keys=TECH[k].keys.slice(), first=keys[0], last=keys[keys.length-1];
+  if(first.pel.join()!==last.pel.join()) keys.push(Object.assign({},first,{t:last.t+0.5,ph:''})); // back to the ready position
+  return TECH_KEYS[k]={keys,tc:keys.find(x=>x.c).t,end:keys[keys.length-1].t};
+}
+function bodyAt(sc,tau,hand,top,face){
+  const TK=techKeysFor(sc.shot), pl=sc.pl, s=pl.H/1.75;
+  const tt=clamp(TK.tc+(tau===Infinity?0:tau-sc.tc),0,TK.end);
+  const J0=techPlace(techSkeleton(techPoseAt(TK.keys,tt)),pl);
+  if(!sc._jc) sc._jc=techPlace(techSkeleton(techPoseAt(TK.keys,TK.tc)),pl);
+  const Hc=sc.hand[sc.pk], J=moveJ(J0,false,[Hc[0]-sc._jc.rW[0],Hc[1]-sc._jc.rW[1]]);
+  const reach=(SK.upper+SK.fore)*s-0.002;
+  J.rW=reachTo(J.rS,hand,reach); J.rE=ikJoint(J.rS,J.rW,SK.upper*s,SK.fore*s,V.sub(J.rE,J.rS));
+  J.top=top; J.face=face; J.rk=V.add(J.rW,V.mul(top,RACKET_LEN));
+  return J;
+}
 function drawShot(ctx,vw,K,sc,tau){
   const still=tau===Infinity, T=sc.t, n=T.length, sim=sc.sim;
   // target, the opponent's route to you, and the other players
@@ -1767,18 +1797,10 @@ function drawShot(ctx,vw,K,sc,tau){
     ctx.fillStyle='rgba(0,0,0,.28)'; if(dot3(ctx,vw,[ball[0],ball[1],0.003],0.05,2)) ctx.fill();
   }
   // player
-  const b=sc.body, H=sc.pl.H, hs=sc.pl.hs, shZ=0.79*H;
-  const rs=[b.x+0.1*H*hs,b.y,shZ], ls=[b.x-0.1*H*hs,b.y,shZ], neck=[b.x,b.y,shZ+0.02*H], hip=[b.x,b.y,0.53*H];
-  ctx.strokeStyle=K.dark?'#E8F0F7':'#0D2236'; ctx.globalAlpha=0.75; ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath();
-  segTo(ctx,vw,hip,[b.x-0.095*H*hs,b.y+0.03*H,0]); segTo(ctx,vw,hip,[b.x+0.095*H*hs,b.y-0.03*H,0]); segTo(ctx,vw,hip,neck);
-  segTo(ctx,vw,ls,rs); segTo(ctx,vw,ls,[b.x-0.18*H*hs,b.y+0.08*H,0.56*H]); segTo(ctx,vw,rs,hand);
-  ctx.stroke();
-  if(dot3(ctx,vw,[b.x,b.y,0.905*H],0.061*H,3)) ctx.stroke();
-  ctx.globalAlpha=1;
+  { const prims=[]; pushFigure(prims,ctx,vw,K,bodyAt(sc,tau,hand,top,face),'me'); prims.sort((a,b)=>b.z-a.z).forEach(p=>p.d()); }
   // hand path so far
   const iEnd=still?sc.i1:Math.min(i,sc.i1);
   if(iEnd>sc.i0){ ctx.strokeStyle=K.dark?'rgba(232,240,247,.55)':'rgba(13,34,54,.5)'; ctx.lineWidth=2; ctx.beginPath(); pathTo(ctx,vw,sc.hand.slice(sc.i0,iEnd+1)); ctx.stroke(); }
-  drawRacket(ctx,vw,K,hand,top,face);
   if(ball){ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1; if(dot3(ctx,vw,ball,BALL_R*1.8,3.5)){ ctx.fill(); ctx.stroke(); } }
 }
 function drawRacket(ctx,vw,K,hand,top,face){
@@ -2371,19 +2393,19 @@ function stepTech(ts){
 /* One player figure, drawn back to front with everything else in prims. */
 function pushFigure(prims,ctx,vw,K,J,role){
   const s=J.s, opp=role==='hitter'||role==='opp';
-  const fg=opp?(K.dark?'#F0A39B':'#A6463F'):(K.dark?'#C9D6E2':'#2B4054'), arm=opp?fg:K.court, alpha=role==='partner'?0.55:1;
+  const fg=opp?(K.dark?'#F0A39B':'#A6463F'):(K.dark?'#C9D6E2':'#2B4054'), arm=opp?fg:K.court, alpha=role==='partner'?0.55:role==='body'?0.45:1;
   const torso=opp?(K.dark?'rgba(240,163,155,.75)':'rgba(166,70,63,.75)'):(K.dark?'rgba(201,214,226,.85)':'rgba(43,64,84,.85)');
   const lw=(wd,z)=>Math.max(role==='me'||role==='close'?2:1.5,wd*s*vw.F/Math.max(NEAR,z));
   const limb=(a,b,col,wd)=>prims.push({z:camZ(vw,lerp3(a,b,0.5)),d:()=>{ const za=camZ(vw,a), zb=camZ(vw,b); if(Math.max(za,zb)<NEAR) return; ctx.globalAlpha=alpha; ctx.strokeStyle=col; ctx.lineWidth=lw(wd,(za+zb)/2); ctx.lineCap='round'; ctx.beginPath(); segTo(ctx,vw,a,b); ctx.stroke(); ctx.globalAlpha=1; }});
   limb(J.lH,J.lK,fg,0.13); limb(J.lK,J.lA,fg,0.1); limb(J.rH,J.rK,fg,0.13); limb(J.rK,J.rA,fg,0.1);
-  const toe=a=>[a[0]+J.hf[0]*0.17*s,a[1]+J.hf[1]*0.17*s,0.03*s];
+  const toe=a=>[a[0]+J.hf[0]*0.17*s,a[1]+J.hf[1]*0.17*s,a[2]-(SK.ankle-0.03)*s];
   limb(J.lA,toe(J.lA),fg,0.08); limb(J.rA,toe(J.rA),fg,0.08);
   limb(J.lS,J.lE,fg,0.09); limb(J.lE,J.lW,fg,0.08);
   limb(J.rS,J.rE,arm,0.09); limb(J.rE,J.rW,arm,0.08);
   limb(J.neck,J.head,fg,0.07);
   prims.push({z:camZ(vw,lerp3(J.pel,J.neck,0.5)),d:()=>{ ctx.globalAlpha=alpha; ctx.fillStyle=torso; ctx.beginPath(); if(polyTo(ctx,vw,[J.lH,J.rH,J.rS,J.lS])){ ctx.fill(); ctx.lineJoin='round'; ctx.strokeStyle=fg; ctx.lineWidth=lw(0.08,camZ(vw,J.pel)); ctx.stroke(); } ctx.globalAlpha=1; }});
   prims.push({z:camZ(vw,J.head),d:()=>{ ctx.globalAlpha=alpha; ctx.fillStyle=K.surface; ctx.strokeStyle=fg; ctx.lineWidth=role==='close'?2.5:1.5; if(dot3(ctx,vw,J.head,SK.headR*s,role==='close'?4:2.5)){ ctx.fill(); ctx.stroke(); } ctx.globalAlpha=1; }});
-  prims.push({z:camZ(vw,lerp3(J.rW,J.rk,0.5)),d:()=>{ ctx.globalAlpha=alpha; drawRacket(ctx,vw,K,J.rW,J.top,J.face); ctx.globalAlpha=1; }});
+  prims.push({z:camZ(vw,lerp3(J.rW,J.rk,0.5)),d:()=>{ ctx.globalAlpha=role==='body'?1:alpha; drawRacket(ctx,vw,K,J.rW,J.top,J.face); ctx.globalAlpha=1; }});
 }
 function pushBall(prims,ctx,vw,K,ball,minPx){
   prims.push({z:camZ(vw,ball),d:()=>{ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1; if(dot3(ctx,vw,ball,BALL_R*1.5,minPx)){ ctx.fill(); ctx.stroke(); } }});
