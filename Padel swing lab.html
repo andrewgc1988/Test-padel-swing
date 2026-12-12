@@ -115,6 +115,11 @@ input[type=range]{width:100%;accent-color:var(--court)}
 .axrows b{font-variant-numeric:tabular-nums}
 .small{font-size:13px;color:var(--muted)}
 .tiltline{margin:12px 0 0;font-size:14px}
+#view3d{height:300px;touch-action:none;cursor:grab;border-radius:10px;background:var(--bg)}
+.ramp{height:10px;border-radius:5px;margin-top:10px;background:linear-gradient(90deg,#3E4DB3,#20A6A6,#7CC24F,#F2D31F,#E8552E)}
+.ramplab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+#matchTxt{margin:12px 0 8px}
+button:disabled{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -150,6 +155,10 @@ input[type=range]{width:100%;accent-color:var(--court)}
     </div>
   </section>
 
+  <section class="card">
+    <label class="sw" for="pathMode"><input id="pathMode" type="checkbox"><span><b>3D path and target</b><br><small>Try it: see your swing path coloured by speed, inside a target tunnel.</small></span></label>
+  </section>
+
   <section class="card" aria-live="polite">
     <div class="meter-head"><h2>Racket speed</h2><b id="liveVal">0 °/s</b></div>
     <div class="track" aria-hidden="true"><div id="liveFill" class="fill"></div><div id="liveTick" class="tick"></div></div>
@@ -158,6 +167,18 @@ input[type=range]{width:100%;accent-color:var(--court)}
 
   <section class="card" id="result" aria-live="polite">
     <p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>
+  </section>
+
+  <section class="card" id="view3dCard" hidden>
+    <div class="hd"><h2>3D swing path</h2><button id="setTarget" type="button">Set as target</button></div>
+    <canvas id="view3d" aria-label="3D swing path with target tunnel"></canvas>
+    <div class="ramp" aria-hidden="true"></div>
+    <div class="ramplab"><span>0 m/s</span><span id="rampMax">8 m/s</span></div>
+    <p id="matchTxt" class="small"></p>
+    <label for="tw" class="small">Tunnel width: <span id="twVal">20 cm</span></label>
+    <input id="tw" type="range" min="8" max="40" step="2" value="20">
+    <div class="row" style="margin-top:12px"><button id="resetView" type="button">Reset view</button><button id="clearTarget" type="button">Clear target</button></div>
+    <p class="small" style="margin:12px 0 0">Tunnel and swing use the same speed colours. The path is estimated from the sensors and drifts, so use it to compare swings, not to measure distance. Drag to rotate, pinch to zoom.</p>
   </section>
 
   <section>
@@ -264,7 +285,69 @@ function analyze(samples, shotKey, minPeak){
   const tips=cand.slice(0,2).map(c=>c.tip);
   if(!tips.length) tips.push(['Clean swing. Repeat it.','Clean swing']);
   const verdict=score>=85?'Excellent':score>=70?'Good':score>=50?'Getting there':'Needs work';
-  return {shot:shotKey,peak,peakAcc,dur,peakFrac,bumps,sc,score,tips,verdict,ts,gs,si,ei,pi,axes,tilt,series};
+  const path=buildPath(samples);
+  return {shot:shotKey,peak,peakAcc,dur,peakFrac,bumps,sc,score,tips,verdict,ts,gs,si,ei,pi,axes,tilt,series,path};
+}
+/* 3D path: rotate sensor acceleration into a world frame, integrate twice, remove drift. */
+function rotM(a,b,g){
+  const d=Math.PI/180, ca=Math.cos(a*d), sa=Math.sin(a*d), cb=Math.cos(b*d), sb=Math.sin(b*d), cg=Math.cos(g*d), sg=Math.sin(g*d);
+  return [[ca*cg-sa*sb*sg, -sa*cb, ca*sg+sa*sb*cg],
+          [sa*cg+ca*sb*sg,  ca*cb, sa*sg-ca*sb*cg],
+          [-cb*sg,          sb,    cb*cg]];
+}
+function buildPath(samples){
+  const n=samples.length; if(n<10) return null;
+  const aw=[];
+  for(let i=0;i<n;i++){
+    const s=samples[i];
+    if(s.aw){ aw.push(s.aw); continue; }
+    if(s.ob==null||s.og==null||s.ax===undefined) return null;
+    const R=rotM(s.oa||0,s.ob,s.og);
+    aw.push([R[0][0]*s.ax+R[0][1]*s.ay+R[0][2]*s.az, R[1][0]*s.ax+R[1][1]*s.ay+R[1][2]*s.az, R[2][0]*s.ax+R[2][1]*s.ay+R[2][2]*s.az]);
+  }
+  const t=samples.map(s=>(s.t-samples[0].t)/1000), T=t[n-1]; if(T<0.2) return null;
+  const dts=i=>Math.min(0.05,Math.max(0.001,t[i]-t[i-1]));
+  const v=[[0,0,0]];
+  for(let i=1;i<n;i++){ const dt=dts(i); v.push(v[i-1].map((q,k)=>q+0.5*(aw[i][k]+aw[i-1][k])*dt)); }
+  const ve=v[n-1];
+  const vc=v.map((q,i)=>q.map((x,k)=>x-ve[k]*t[i]/T));
+  const sp=vc.map(q=>Math.hypot(q[0],q[1],q[2]));
+  let pk=0; for(let i=1;i<n;i++) if(sp[i]>sp[pk]) pk=i;
+  const vmax=sp[pk]; if(vmax<0.5) return null;
+  const p=[[0,0,0]];
+  for(let i=1;i<n;i++){ const dt=dts(i); p.push(p[i-1].map((q,k)=>q+0.5*(vc[i][k]+vc[i-1][k])*dt)); }
+  const yaw=Math.atan2(vc[pk][1],vc[pk][0]), cy=Math.cos(-yaw), sy=Math.sin(-yaw), o=p[pk];
+  let a0=0; while(a0<n-1 && sp[a0]<0.08*vmax) a0++; a0=Math.max(0,a0-1);
+  let a1=n-1; while(a1>0 && sp[a1]<0.08*vmax) a1--; a1=Math.min(n-1,a1+1);
+  const pts=[];
+  for(let i=a0;i<=a1;i++){ const dx=p[i][0]-o[0], dy=p[i][1]-o[1]; pts.push({x:dx*cy-dy*sy, y:dx*sy+dy*cy, z:p[i][2]-o[2], s:sp[i]}); }
+  if(pts.length<6) return null;
+  return {pts,vmax};
+}
+function resampleArc(pts,N){
+  const L=[0]; for(let i=1;i<pts.length;i++) L.push(L[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y,pts[i].z-pts[i-1].z));
+  const tot=L[L.length-1]; if(tot<0.05) return null;
+  const out=[]; let j=0;
+  for(let k=0;k<N;k++){
+    const d=tot*k/(N-1); while(j<L.length-2 && L[j+1]<d) j++;
+    const seg=(L[j+1]-L[j])||1e-9, f=Math.min(1,Math.max(0,(d-L[j])/seg)), a=pts[j], b=pts[j+1];
+    out.push({x:a.x+(b.x-a.x)*f, y:a.y+(b.y-a.y)*f, z:a.z+(b.z-a.z)*f, s:a.s+(b.s-a.s)*f});
+  }
+  return out;
+}
+function compareToTarget(path,tg,radius){
+  const pts=path.pts, out=new Array(pts.length).fill(false), tv=Math.max(tg.vmax,0.5);
+  let used=0, inside=0, err=0;
+  pts.forEach((p,i)=>{
+    if(p.s<0.1*path.vmax) return;
+    let bd=1e9, bj=0;
+    tg.pts.forEach((q,j)=>{ const d=Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z); if(d<bd){bd=d;bj=j;} });
+    used++; if(bd<=radius) inside++; else out[i]=true;
+    err+=Math.min(1,Math.abs(p.s-tg.pts[bj].s)/tv);
+  });
+  if(!used) return null;
+  const inPct=inside/used, spdMatch=Math.max(0,1-err/used);
+  return {inPct,spdMatch,match:Math.round(100*(0.6*inPct+0.4*spdMatch)),out};
 }
 /*ANALYSIS_END*/
 
@@ -285,7 +368,7 @@ const shotsEl=$('shots');
 Object.keys(SHOTS).forEach(k=>{
   const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=SHOTS[k].label; b.dataset.k=k;
   b.setAttribute('aria-pressed',k===shot?'true':'false');
-  b.addEventListener('click',()=>{shot=k;[...shotsEl.children].forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k?'true':'false'));renderSummary();});
+  b.addEventListener('click',()=>{shot=k;[...shotsEl.children].forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k?'true':'false'));renderSummary();draw3d();});
   shotsEl.appendChild(b);
 });
 
@@ -331,13 +414,13 @@ function onMotion(e){
   }
   const a=Math.hypot(ax,ay,az);
   if(!gotData){ gotData=true; clearTimeout(watchdog); setPill('Live','live'); setNotice(''); $('state').textContent='Ready. Swing when you like.'; }
-  feed({t:performance.now(),g,a,ax,ay,az,ob:ori.b,og:ori.g});
+  feed({t:performance.now(),g,a,ax,ay,az,oa:ori.a,ob:ori.b,og:ori.g});
   pushLive3(ax,ay,az);
 }
-function onOri(e){ ori.b=e.beta; ori.g=e.gamma; }
+function onOri(e){ ori.a=e.alpha; ori.b=e.beta; ori.g=e.gamma; }
 
 /* 3-axis view */
-let axisMode=false, grav=null, neutral=null, raf3=0; const liveBuf=[], ori={b:null,g:null};
+let axisMode=false, grav=null, neutral=null, raf3=0; const liveBuf=[], ori={a:null,b:null,g:null};
 try{ axisMode=localStorage.getItem('pl_axis')==='1'; }catch(e){}
 $('axisMode').checked=axisMode; $('axisLive').hidden=!axisMode;
 $('axisMode').addEventListener('change',e=>{
@@ -410,6 +493,117 @@ $('neutralBtn').addEventListener('click',()=>{
   },1000);
 });
 
+/* 3D path and target tunnel */
+let pathMode=false, tw=0.2, targets={}, raf3d=0, lastCmp=null; const view={yaw:-0.55,pitch:0.4,zoom:1};
+try{ pathMode=localStorage.getItem('pl_path')==='1'; const v=parseFloat(localStorage.getItem('pl_tw')); if(v>=0.08&&v<=0.4) tw=v;
+     targets=JSON.parse(localStorage.getItem('pl_targets')||'{}')||{}; }catch(e){ targets={}; }
+const saveTargets=()=>{ try{localStorage.setItem('pl_targets',JSON.stringify(targets));}catch(e){} };
+$('pathMode').checked=pathMode; $('tw').value=Math.round(tw*100); $('twVal').textContent=Math.round(tw*100)+' cm';
+const RAMP=[[62,77,179],[32,166,166],[124,194,79],[242,211,31],[232,85,46]];
+function rampCss(f,al){
+  f=Math.max(0,Math.min(1,f))*(RAMP.length-1); const i=Math.min(RAMP.length-2,Math.floor(f)), u=f-i, a=RAMP[i], b=RAMP[i+1];
+  return 'rgba('+[0,1,2].map(k=>Math.round(a[k]+(b[k]-a[k])*u)).join(',')+','+al+')';
+}
+function sched3d(){ if(!raf3d) raf3d=requestAnimationFrame(()=>{ raf3d=0; draw3d(); }); }
+function draw3d(){
+  const card=$('view3dCard'); card.hidden=!pathMode; if(!pathMode) return;
+  const r=swings[selected], sk=r?r.shot:shot, path=r&&r.path?r.path:null, tg=targets[sk]||null;
+  $('setTarget').disabled=!path; $('clearTarget').disabled=!tg;
+  let msg; lastCmp=null;
+  if(!path) msg=r?'This swing has no tilt data, so there is no 3D path.':'Swing, or tap Demo swing, to see the path.';
+  else if(!tg) msg='No '+SHOTS[sk].label.toLowerCase()+' target yet. Tap Set as target on your best swing.';
+  else{
+    lastCmp=compareToTarget(path,tg,tw);
+    msg=(lastCmp?'Target match '+lastCmp.match+'%. '+Math.round(lastCmp.inPct*100)+'% of your path stayed inside the tunnel and your speed matched '+Math.round(lastCmp.spdMatch*100)+'%. Peak hand speed '+path.vmax.toFixed(1)+' m/s against '+tg.vmax.toFixed(1)+' m/s in the target. ':'')+'Target: '+tg.label+'.';
+  }
+  $('matchTxt').textContent=msg;
+  paint3d(path,tg,lastCmp);
+}
+function paint3d(path,tg,cmp){
+  const c=$('view3d'), dpr=window.devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight; if(!w||!h) return;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){ c.width=Math.round(w*dpr); c.height=Math.round(h*dpr); }
+  const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  const cs=getComputedStyle(document.documentElement), col=n=>cs.getPropertyValue(n).trim();
+  x.font='12px '+col('--body');
+  if(!path&&!tg){ x.fillStyle=col('--muted'); x.textAlign='center'; x.fillText('No path yet',w/2,h/2); x.textAlign='start'; return; }
+  const all=[]; if(path) all.push(...path.pts); if(tg) all.push(...tg.pts);
+  let ext=0.6, zmin=0; all.forEach(p=>{ ext=Math.max(ext,Math.hypot(p.x,p.y,p.z)); zmin=Math.min(zmin,p.z); });
+  ext+=tw; zmin-=tw+0.05;
+  const vmax=Math.max(path?path.vmax:0,tg?tg.vmax:0,1); $('rampMax').textContent=vmax.toFixed(1)+' m/s';
+  const D=4*ext, K=0.42*Math.min(w,h)/ext*view.zoom, cx0=w/2, cy0=h/2;
+  const cyw=Math.cos(view.yaw), syw=Math.sin(view.yaw), cp=Math.cos(view.pitch), sp=Math.sin(view.pitch);
+  const P=(px,py,pz)=>{ const x1=px*cyw-py*syw, y1=px*syw+py*cyw, y2=y1*cp-pz*sp, z2=y1*sp+pz*cp, s=D/(D+y2); return {X:cx0+x1*s*K,Y:cy0-z2*s*K,d:y2}; };
+  const G=Math.ceil(ext*4)/4;
+  x.strokeStyle=col('--line'); x.lineWidth=1; x.beginPath();
+  for(let g=-G; g<=G+1e-6; g+=0.25){
+    let a=P(g,-G,zmin), b=P(g,G,zmin); x.moveTo(a.X,a.Y); x.lineTo(b.X,b.Y);
+    a=P(-G,g,zmin); b=P(G,g,zmin); x.moveTo(a.X,a.Y); x.lineTo(b.X,b.Y);
+  }
+  x.stroke();
+  const fw=P(G,0,zmin); x.fillStyle=col('--muted');
+  x.fillText('forward →',Math.min(w-64,Math.max(4,fw.X-24)),Math.min(h-6,Math.max(14,fw.Y)));
+  if(tg){
+    const pts=tg.pts, N=pts.length, M=12, rings=[];
+    for(let i=0;i<N;i++){
+      const a=pts[Math.max(0,i-1)], b=pts[Math.min(N-1,i+1)];
+      let tx=b.x-a.x, ty=b.y-a.y, tz=b.z-a.z; const tl=Math.hypot(tx,ty,tz)||1; tx/=tl; ty/=tl; tz/=tl;
+      let rx=0, ry=0, rz=1; if(Math.abs(tz)>0.9){ ry=1; rz=0; }
+      let ux=ty*rz-tz*ry, uy=tz*rx-tx*rz, uz=tx*ry-ty*rx; const ul=Math.hypot(ux,uy,uz)||1; ux/=ul; uy/=ul; uz/=ul;
+      const vx=ty*uz-tz*uy, vy=tz*ux-tx*uz, vz=tx*uy-ty*ux, ring=[];
+      for(let j=0;j<M;j++){ const an=2*Math.PI*j/M, ca=Math.cos(an)*tw, sa=Math.sin(an)*tw;
+        ring.push(P(pts[i].x+ux*ca+vx*sa, pts[i].y+uy*ca+vy*sa, pts[i].z+uz*ca+vz*sa)); }
+      rings.push(ring);
+    }
+    const quads=[];
+    for(let i=0;i<N-1;i++) for(let j=0;j<M;j++){
+      const q=[rings[i][j],rings[i][(j+1)%M],rings[i+1][(j+1)%M],rings[i+1][j]];
+      quads.push({q,d:(q[0].d+q[1].d+q[2].d+q[3].d)/4,s:(pts[i].s+pts[i+1].s)/2});
+    }
+    quads.sort((a,b)=>b.d-a.d);
+    quads.forEach(o=>{
+      x.beginPath(); o.q.forEach((p,k)=>k?x.lineTo(p.X,p.Y):x.moveTo(p.X,p.Y)); x.closePath();
+      x.fillStyle=rampCss(o.s/vmax,0.3); x.fill(); x.strokeStyle=rampCss(o.s/vmax,0.55); x.lineWidth=1; x.stroke();
+    });
+  }
+  if(path){
+    const pp=path.pts.map(p=>Object.assign(P(p.x,p.y,p.z),{s:p.s}));
+    x.lineCap='round'; x.lineJoin='round'; x.strokeStyle=col('--surface'); x.lineWidth=9; x.beginPath();
+    pp.forEach((p,i)=>i?x.lineTo(p.X,p.Y):x.moveTo(p.X,p.Y)); x.stroke();
+    x.lineWidth=5;
+    for(let i=1;i<pp.length;i++){ x.strokeStyle=rampCss((pp[i].s+pp[i-1].s)/2/vmax,1); x.beginPath(); x.moveTo(pp[i-1].X,pp[i-1].Y); x.lineTo(pp[i].X,pp[i].Y); x.stroke(); }
+    if(cmp) cmp.out.forEach((o,i)=>{ if(o){ x.fillStyle=col('--bad'); x.strokeStyle=col('--surface'); x.lineWidth=2; x.beginPath(); x.arc(pp[i].X,pp[i].Y,3.5,0,7); x.fill(); x.stroke(); } });
+    const o=P(0,0,0); x.strokeStyle=col('--fg'); x.lineWidth=2; x.beginPath(); x.arc(o.X,o.Y,7,0,7); x.stroke();
+    x.fillStyle=col('--fg'); x.fillText('contact',o.X+10,o.Y-8);
+  }
+}
+$('pathMode').addEventListener('change',e=>{ pathMode=e.target.checked; try{localStorage.setItem('pl_path',pathMode?'1':'0');}catch(_){} draw3d(); });
+$('tw').addEventListener('input',e=>{ tw=parseInt(e.target.value,10)/100; $('twVal').textContent=e.target.value+' cm'; try{localStorage.setItem('pl_tw',String(tw));}catch(_){} sched3d(); });
+$('setTarget').addEventListener('click',()=>{
+  const r=swings[selected]; if(!r||!r.path) return;
+  const pts=resampleArc(r.path.pts,48); if(!pts){ $('matchTxt').textContent='That swing path is too short to use as a target.'; return; }
+  targets[r.shot]={label:SHOTS[r.shot].label+' swing '+r.n+(r.demo?' (demo)':'')+', score '+r.score,pts,vmax:Math.max(...pts.map(p=>p.s))};
+  saveTargets(); draw3d();
+});
+$('clearTarget').addEventListener('click',()=>{ const r=swings[selected]; delete targets[r?r.shot:shot]; saveTargets(); draw3d(); });
+$('resetView').addEventListener('click',()=>{ view.yaw=-0.55; view.pitch=0.4; view.zoom=1; draw3d(); });
+const ptrs=new Map(), cv=$('view3d');
+cv.addEventListener('pointerdown',e=>{ try{cv.setPointerCapture(e.pointerId);}catch(_){} ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); });
+cv.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId); if(!p) return;
+  if(ptrs.size===1){ view.yaw+=(e.clientX-p.x)*0.01; view.pitch=Math.max(-1.2,Math.min(1.4,view.pitch+(e.clientY-p.y)*0.01)); }
+  else if(ptrs.size===2){
+    const a=[...ptrs.values()], o=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const b=[...ptrs.values()], nd=Math.hypot(b[0].x-b[1].x,b[0].y-b[1].y);
+    if(o>0) view.zoom=Math.max(0.5,Math.min(3,view.zoom*nd/o));
+  }
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); sched3d();
+});
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,e=>ptrs.delete(e.pointerId)));
+cv.addEventListener('wheel',e=>{ e.preventDefault(); view.zoom=Math.max(0.5,Math.min(3,view.zoom*(e.deltaY<0?1.1:0.9))); sched3d(); },{passive:false});
+window.addEventListener('resize',sched3d);
+draw3d();
+
 async function start(){
   if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){
     try{ const p=await DeviceMotionEvent.requestPermission();
@@ -446,6 +640,7 @@ function demoSwing(){
   const dur=lerp(sh.dur[0]*0.9,sh.dur[1]*1.1,Math.random());
   const D=dur/0.695, backMs=220, gapMs=90, step=16;
   const tb=65+Math.random()*20, tg=(Math.random()-0.5)*20;
+  const vp=peak*0.007, vel=[], thOff=(Math.random()-0.5)*0.5, yAmp=(Math.random()-0.5)*0.6;
   const total=250+backMs+gapMs+D+200; const out=[]; let t=0;
   for(let x=0;x<total;x+=step){
     let g=15;
@@ -453,8 +648,13 @@ function demoSwing(){
     const fx=x-(250+backMs+gapMs); if(fx>0&&fx<D){ const u=fx/D; g+=peak*Math.pow(Math.sin(Math.PI*Math.pow(u,1.609)),1.2); }
     g*=1+(Math.random()-0.5)*0.06;
     const a=g/38, nz=()=>1+(Math.random()-0.5)*0.2;
-    out.push({t:t,g:g,a:a,ax:a*0.25*nz(),ay:-a*0.9*nz(),az:a*0.35*nz(),ob:tb+(Math.random()-0.5)*4,og:tg+(Math.random()-0.5)*4}); t+=step;
+    let sp=0, th=-0.7+thOff; const bx2=x-250, fx2=x-(250+backMs+gapMs);
+    if(bx2>0&&bx2<backMs) sp=-0.3*vp*Math.sin(Math.PI*bx2/backMs);
+    if(fx2>0&&fx2<D){ const u=fx2/D; sp=vp*Math.pow(Math.sin(Math.PI*Math.pow(u,1.609)),1.2); th=-0.7+thOff+1.4*u; }
+    vel.push([sp*Math.cos(th),yAmp*sp,sp*Math.sin(th)]);
+    out.push({t:t,g:g,a:a,ax:a*0.25*nz(),ay:-a*0.9*nz(),az:a*0.35*nz(),oa:0,ob:tb+(Math.random()-0.5)*4,og:tg+(Math.random()-0.5)*4}); t+=step;
   }
+  out.forEach((s,i)=>{ const dt=i?(s.t-out[i-1].t)/1000:0.016, pv=i?vel[i-1]:[0,0,0]; s.aw=vel[i].map((q,k)=>(q-pv[k])/dt); });
   const r=analyze(out,shot,thr().minPeak);
   if(r) addSwing(r,true);
 }
@@ -479,7 +679,7 @@ function metric(label,valText,target,v,lo,hi,min,max,sc){
 }
 function renderResult(){
   const r=swings[selected]; const el=$('result');
-  if(!r){ el.innerHTML='<p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>'; return; }
+  if(!r){ el.innerHTML='<p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>'; draw3d(); return; }
   const sh=SHOTS[r.shot];
   const smoothTxt=r.bumps<=1?'One smooth stroke':r.bumps===2?'Slightly jerky':'Jerky';
   el.innerHTML=
@@ -492,7 +692,7 @@ function renderResult(){
     '<canvas id="chart" aria-label="Racket speed during the swing"></canvas>'+
     '<ul class="tips">'+r.tips.map(t=>'<li>'+t[0]+'</li>').join('')+'</ul>'+
     (axisMode?axisHTML(r):'');
-  drawChart(r); if(axisMode) drawChart3(r);
+  drawChart(r); if(axisMode) drawChart3(r); draw3d();
 }
 function drawChart(r){
   const c=$('chart'); if(!c) return;
