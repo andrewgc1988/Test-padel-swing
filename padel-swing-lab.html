@@ -253,6 +253,7 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
 .mc .lb i{display:block;font-style:normal;font-weight:600;color:var(--fg)}
 .mc b{grid-column:1/-1;font-size:14px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .medal-next{margin:10px 0 0;font-size:14px}
+.medal-dp{margin:8px 0 0}
 .medal-next b{font-weight:600}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--ball);color:var(--ball-ink)}
@@ -406,7 +407,7 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
         <p><b>Smoothness:</b> gold for one smooth push that is fastest 50–85% of the way through the swing. Each extra push, and peaking too early or too late, drops it a level.</p>
         <p><b>Swing medal:</b> 3 points for each gold, 2 for silver and 1 for bronze. 8 or 9 points wins gold, 6 or 7 silver, 4 or 5 bronze. The ball has to land in to win a swing medal.</p>
         <p><b>Your medals:</b> each shot keeps only its best medal. A better swing upgrades it, and weaker swings never take it away. The totals count one medal per shot, so the aim is gold for all 22 shots. Points add up each shot's best medal: 3 for gold, 2 for silver, 1 for bronze.</p>
-        <p>All time keeps your real swings on this phone. Demo swings only count in This session.</p>
+        <p>Only real swings with your phone count. A demo swing shows what it would win, but never adds a medal. All time keeps your swings on this phone; This session shows today’s.</p>
       </div>
     </details>
     <div class="row" id="medalResetRow" hidden><button id="medalReset" type="button">Reset all-time medals</button></div>
@@ -1274,7 +1275,7 @@ function drawTrace(c,big){
 
 /* ---------- history ---------- */
 function renderHist(){
-  const holder={}; S.hist.forEach((r,i)=>{ const m=r.medal?r.medal.m:0, c=holder[r.shot]; if(m>0&&(c==null||m>S.hist[c].medal.m)) holder[r.shot]=i; });
+  const holder={}; S.hist.forEach((r,i)=>{ const m=r.medal&&!r.demo?r.medal.m:0, c=holder[r.shot]; if(m>0&&(c==null||m>S.hist[c].medal.m)) holder[r.shot]=i; });
   const h=S.hist, avg=a=>a.length?Math.round(a.reduce((s,r)=>s+r.score,0)/a.length):'–';
   $('stats').innerHTML=[['Swings',h.length],['Average',avg(h)],['Best',h.length?Math.max(...h.map(r=>r.score)):'–'],['Last 5',avg(h.slice(-5))]]
     .map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
@@ -1324,42 +1325,38 @@ function medalHint(r,M){
   if(!M.ok) return `The ball has to land in to win a medal. ${r.result?r.result+'.':''}`;
   if(M.a===3&&M.s===3&&M.sm===3) return 'Perfect swing: gold for aim, speed and smoothness.';
   const order=[['a',M.a],['sm',M.sm],['s',M.s]].sort((x,y)=>x[1]-y[1]), [c,t]=order[0], nx=TIER[t+1].toLowerCase();
-  if(c==='a') return `<b>Aim:</b> land within ${[3,2,1][t]} m of the target for ${nx}${M.dp?' (depth only until you set the net direction)':''}.`;
+  if(c==='a') return `<b>Aim:</b> land within ${[3,2,1][t]} m of the target for ${nx}.`;
   if(c==='s'){ const b=speedBands(r.shot)[t+1];
     return `<b>Speed:</b> ${r.peak<b[0]?'swing a bit faster':'ease off a little'}, ${fmt(b[0])}–${fmt(b[1])} °/s for ${nx}.`; }
   if(r.bumps>1) return `<b>Smoothness:</b> make it one smooth push, with no stop and start, for ${nx}.`;
   return `<b>Smoothness:</b> ${r.peakFrac<0.5?'keep speeding up all the way to contact; your speed peaked too early':'start the forward swing sooner; your speed peaked very late'}.`;
 }
 const isGood=x=>x&&x.m>0;
-// best medal for a shot so far. Real swings are compared with your saved real swings, demo swings with this session.
-function bestBefore(r){
-  const pool=r.demo?S.hist.filter(h=>h!==r&&h.medal).map(h=>h.medal):MEDALS;
-  return pool.filter(x=>x.k===r.shot).reduce((m,x)=>Math.max(m,x.m),0);
-}
+// best medal for a shot so far, from your saved real swings (demo swings never count)
+function bestBefore(r){ return MEDALS.filter(x=>x!==r.medal&&x.k===r.shot).reduce((m,x)=>Math.max(m,x.m),0); }
 function awardMedal(r){
-  const M=medalFor(r), best=bestBefore(r);
-  const prev=MEDALS.filter(x=>x.k===r.shot&&x.ok&&x.ad!=null).concat(S.hist.filter(h=>h!==r&&h.medal&&h.shot===r.shot&&h.medal.ok&&h.medal.ad!=null).map(h=>h.medal));
-  const bestAim=prev.length?Math.min(...prev.map(x=>x.ad)):null;
-  r.medal=M;
+  const M=medalFor(r); r.medal=M;
+  if(r.demo){ r.medalX={hint:medalHint(r,M), demo:true}; return; } // a demo shows what it would win, nothing more
+  const best=bestBefore(r), prev=MEDALS.filter(x=>x.k===r.shot&&x.ok&&x.ad!=null), bestAim=prev.length?Math.min(...prev.map(x=>x.ad)):null;
   r.medalX={hint:medalHint(r,M), pb:M.ok&&M.ad!=null&&bestAim!=null&&M.ad<bestAim, best, newBest:M.m>best};
-  if(!r.demo){ const rec=Object.assign({},M); delete rec.demo; delete rec.pts; MEDALS.push(rec); if(MEDALS.length>3000) MEDALS.splice(0,MEDALS.length-3000); storeMedals(); }
+  { const rec=Object.assign({},M); delete rec.demo; delete rec.pts; MEDALS.push(rec); if(MEDALS.length>3000) MEDALS.splice(0,MEDALS.length-3000); storeMedals(); }
 }
 function medalBlock(r,fresh){
   const M=r.medal; if(!M) return '';
   const X=r.medalX||{}, f1=n=>n.toFixed(1), nm=SHOTS[r.shot].label, best=Math.max(X.best||0,M.m);
-  const aimV=!M.ok?'not in':M.won?'point won':M.ad==null?'–':`${f1(M.ad)} m${M.dp?' (depth)':''}`;
+  const aimV=!M.ok?'not in':M.won?'point won':M.ad==null?'–':`${f1(M.ad)} m`;
   const cat=(t,l,v)=>`<div class="mc">${medalSVG(t,22)}<span class="lb">${l}<i>${TIER[t].replace('No medal','None')}</i></span><b>${v}</b></div>`;
   // the headline is about the shot's best medal: only a better swing changes it
-  const head=X.newBest?`New best: ${TIER[M.m].toLowerCase()}`:M.m&&M.m===best?`${TIER[M.m]} again`:M.m?`${TIER[M.m]} this swing`:'No medal this swing';
-  const sub=X.newBest?`${nm} now holds ${TIER[M.m].toLowerCase()}${X.best?`, up from ${TIER[X.best].toLowerCase()}`:''}.`
+  const head=X.demo?(M.m?`Demo: would win ${TIER[M.m].toLowerCase()}`:'Demo: no medal'):X.newBest?`New best: ${TIER[M.m].toLowerCase()}`:M.m&&M.m===best?`${TIER[M.m]} again`:M.m?`${TIER[M.m]} this swing`:'No medal this swing';
+  const sub=X.demo?'Demo swings don’t count towards your medals.':X.newBest?`${nm} now holds ${TIER[M.m].toLowerCase()}${X.best?`, up from ${TIER[X.best].toLowerCase()}`:''}.`
     :best?`Your ${nm.toLowerCase()} keeps its ${TIER[best].toLowerCase()} medal.`:M.ok?`${M.a+M.s+M.sm} of 9 points. ${nm} has no medal yet.`:`The ball did not land in. ${nm} has no medal yet.`;
   const badges=[]; if(X.pb) badges.push(`Best aim yet: ${f1(M.ad)} m`);
   return `<div class="medalrow${X.newBest?' newbest':''}"><div class="medal-main${fresh&&X.newBest?' fresh':''}">${medalSVG(M.m,44)}<div><b>${head}</b><span>${sub}</span></div></div>`
     +`<div class="medal-cats">${cat(M.a,'Aim',aimV)}${cat(M.s,'Speed',`${fmt(M.sp)} °/s`)}${cat(M.sm,'Smooth',r.bumps>1?`${r.bumps} pushes`:r.peakFrac<0.5||r.peakFrac>0.85?`peak ${Math.round(r.peakFrac*100)}%`:'1 push')}</div>`
-    +`<p class="medal-next">${X.hint||''}</p>${badges.length?`<div class="badges">${badges.map(b=>`<span class="badge">${b}</span>`).join('')}</div>`:''}</div>`;
+    +`${M.ok&&M.dp&&!M.won?'<p class="small medal-dp">Aim counts depth only until you tap Set net direction.</p>':''}<p class="medal-next">${X.hint||''}</p>${badges.length?`<div class="badges">${badges.map(b=>`<span class="badge">${b}</span>`).join('')}</div>`:''}</div>`;
 }
 /* the Medals tab: each shot keeps only its best medal */
-function medalList(){ return S.medalScope==='all'?MEDALS:S.hist.map(h=>h.medal).filter(Boolean); }
+function medalList(){ return S.medalScope==='all'?MEDALS:S.hist.filter(h=>h.medal&&!h.demo).map(h=>h.medal); }
 function renderMedals(){
   const L=medalList(), all=S.medalScope==='all', ALL=SHOT_GROUPS.flatMap(g=>g[1]);
   for(const b of $('medalScope').children) b.setAttribute('aria-pressed',String(b.dataset.scope===(all?'all':'session')));
@@ -1369,7 +1366,7 @@ function renderMedals(){
   const cnt=t=>ALL.filter(k=>top(k)===t).length, pts=ALL.reduce((a,k)=>a+top(k),0), tried=ALL.filter(k=>by[k]).length;
   let html=`<div class="mtot">${[3,2,1].map(t=>`<div class="mt">${medalSVG(t,30)}<div><b>${cnt(t)}</b><span>${TIER[t]}</span></div></div>`).join('')}</div>`
     +`<div class="stats mstats">${[['Shots tried',`${tried}<small>/${ALL.length}</small>`],['Swings',L.length],['Points',`${pts}<small>/${3*ALL.length}</small>`],['Golds left',ALL.length-cnt(3)]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
-  if(!L.length) html+=`<p class="medalempty">${all?'No medals saved yet. Swing with your phone and your best medal for each shot is kept here. Demo swings only count in This session.':'No medals yet this session. Each shot keeps its best medal, so beat it to move up from bronze to silver to gold. Press Start and swing, or tap Demo to see how it works.'}</p>`;
+  if(!L.length) html+=`<p class="medalempty">${all?'No medals saved yet. Swing with your phone and your best medal for each shot is kept here. Demo swings don’t count.':'No medals yet this session. Each shot keeps its best medal, so beat it to move up from bronze to silver to gold. Press Start and swing with your phone. Demo swings show what they would win but don’t count.'}</p>`;
   // the cabinet: one place for every shot, showing its best medal
   html+=`<div class="cabinet">${SHOT_GROUPS.map(([g,keys])=>`<p class="glab">${g}</p><div class="cab">${keys.map(k=>{ const t=top(k);
     return `<button type="button" class="cabt${t?' has':''}" data-practise="${k}" aria-label="${SHOTS[k].label}: ${by[k]?TIER[t].toLowerCase():'not tried yet'}. Tap to practise.">${medalSVG(t,22)}<span>${SHOTS[k].label}</span></button>`; }).join('')}</div>`).join('')}</div>`;
