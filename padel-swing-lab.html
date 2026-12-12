@@ -936,7 +936,7 @@ function loadPrefs(){
     if(p.height) S.height=clamp(Math.round(+p.height),120,220);
     S._prefPos=p;
     if(p.tw) $('tw').value=clamp(+p.tw,8,40);
-    if(p.target&&Array.isArray(p.target.pts)) S.target=p.target;
+    if(p.target&&Array.isArray(p.target.pts)&&p.target.v===2) S.target=p.target; // older targets faced the ball, not the net
   }catch(e){}
 }
 function savePrefs(){
@@ -1392,10 +1392,16 @@ const pathOrbit=makeOrbit($('view3d'),{yaw:-0.7,pitch:0.35,dist:3.2,target:[0,0,
 function alignedPath(r){
   if(r._al!==undefined) return r._al;
   const P=r.path; if(!P){ r._al=null; return null; }
-  const v=P.vel[P.ci], hd=Math.hypot(v[0],v[1])>0.05?Math.atan2(v[0],v[1]):0;
-  const i0=Math.max(0,r.si-2), i1=Math.min(P.pts.length-1,r.ei+2), pts=[], sp=[];
-  for(let i=i0;i<=i1;i++){ pts.push(V.yaw(P.pts[i],hd)); sp.push(P.sp[i]); }
-  r._al={pts,sp,vmax:Math.max(...sp),shot:r.shot,hd,i0,t:P.t.slice(i0,i1+1),tc:P.t[P.ci]};
+  // turned so that +y points at the net, the same way the court replay places the swing
+  let hd; try{ hd=courtScene(r).L.heading; }catch(e){ const v=P.vel[P.ci]; hd=Math.hypot(v[0],v[1])>0.05?Math.atan2(v[0],v[1]):0; }
+  const i0=Math.max(0,r.si-2), i1=Math.min(P.pts.length-1,r.ei+2), pts=[], sp=[], top=[], face=[];
+  let lt=null, lf=null;
+  for(let i=i0;i<=i1;i++){ pts.push(V.yaw(P.pts[i],hd)); sp.push(P.sp[i]);
+    if(P.top[i]){ lt=V.yaw(P.top[i],hd); lf=V.yaw(P.face[i],hd); } top.push(lt); face.push(lf); }
+  const first=top.findIndex(Boolean); for(let i=0;i<first;i++){ top[i]=top[first]; face[i]=face[first]; }
+  const ci=P.ci-i0;
+  r._al={pts,sp,vmax:Math.max(...sp),shot:r.shot,hd,i0,ci,top,face,t:P.t.slice(i0,i1+1),tc:P.t[P.ci],
+    head:top[ci]?V.mul(V.norm(top[ci]),RACKET_LEN):[0,0,0]};
   return r._al;
 }
 // the ball in the court replay at time tb after contact (court coordinates), or null before it is in play
@@ -1416,10 +1422,10 @@ function pathBall(r){
   const a=alignedPath(r); if(!a) return null;
   let sc; try{ sc=courtScene(r); }catch(e){ return null; }
   if(r._pb&&r._pb.sc===sc) return r._pb;
-  const rot=a.hd-sc.L.heading, toA=q=>V.yaw(V.sub(q,sc.C),rot);
+  const rot=a.hd-sc.L.heading, toA=q=>V.add(V.yaw(V.sub(q,sc.C),rot),a.head);
   const inP=[], outP=[];
-  for(let tb=0;tb>-3;tb-=0.004){ const q=ballAt(sc,tb); if(!q) break; const p=toA(q); inP.unshift(p); if(V.len(p)>PATH_R) break; }
-  for(let tb=0;tb<3;tb+=0.002){ const p=toA(ballAt(sc,tb)); outP.push(p); if(V.len(p)>PATH_R||tb>sc.sim.end) break; }
+  for(let tb=0;tb>-3;tb-=0.004){ const q=ballAt(sc,tb); if(!q) break; const p=toA(q); inP.unshift(p); if(V.len(V.sub(p,a.head))>PATH_R) break; }
+  for(let tb=0;tb<3;tb+=0.002){ const p=toA(ballAt(sc,tb)); outP.push(p); if(V.len(V.sub(p,a.head))>PATH_R||tb>sc.sim.end) break; }
   r._pb={sc,toA,inP,outP};
   return r._pb;
 }
@@ -1428,6 +1434,7 @@ function fitPathCam(orbit){
   // left-handed swings are viewed from the mirrored side, so they look like a right-handed view flipped
   const hs=r.hs||1; if((orbit._hs||1)!==hs){ orbit._hs=hs; orbit.setDef({yaw:-0.7*hs,pitch:0.35,dist:orbit.cam.dist,target:[0,0,0]}); }
   let ext=0.3; for(const p of a.pts) ext=Math.max(ext,V.len(p));
+  ext=Math.max(ext,RACKET_LEN+0.15);
   const pb=pathBall(r); if(pb) for(const p of pb.inP.concat(pb.outP)) ext=Math.max(ext,0.8*V.len(p));
   if(S.target) for(const p of S.target.pts) ext=Math.max(ext,V.len(p));
   orbit.cam.dist=clamp(ext*2.3+0.6,1.4,14);
@@ -1466,7 +1473,7 @@ function drawPath3d(c,orbit,inPage,tau){
   ctx.stroke();
   ctx.strokeStyle=K.muted; ctx.lineWidth=2; ctx.beginPath();
   segTo(ctx,vw,[0,-G,zf],[0,G,zf]); segTo(ctx,vw,[0,G,zf],[-0.1,G-0.15,zf]); segTo(ctx,vw,[0,G,zf],[0.1,G-0.15,zf]); ctx.stroke();
-  if(camZ(vw,[0,G+0.2,zf])>NEAR){ const q=vw.proj([0,G+0.2,zf]); ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('Forward',q.x,q.y); }
+  if(camZ(vw,[0,G+0.2,zf])>NEAR){ const q=vw.proj([0,G+0.2,zf]); ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('To the net',q.x,q.y); }
   if(tgt) drawTunnel(ctx,vw,size,tgt,tw,rmax,K);
   if(cur){
     ctx.lineCap='round'; ctx.lineWidth=4;
@@ -1482,15 +1489,18 @@ function drawPath3d(c,orbit,inPage,tau){
       dash(pb.inP,K.dark?'#F0A39B':'#A6463F'); dash(pb.outP,K.dark?K.ball:'#8E9A00');
     }
     const tb=still?0:tau-cur.tc;
-    let ball=pb&&!still?pb.toA(ballAt(pb.sc,tb)||pb.sc.C):[0,0,0];
-    if(!still&&(!(pb&&ballAt(pb.sc,tb))||V.len(ball)>PATH_R+0.05)) ball=null;
-    if(!still){ ctx.strokeStyle=K.ball; ctx.lineWidth=2; if(dot3(ctx,vw,[0,0,0],0.033,6)) ctx.stroke(); } // contact point
-    if(ball){ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1.5; if(dot3(ctx,vw,ball,0.033,6)){ ctx.fill(); ctx.stroke(); } }
-    if(!still){ // the racket: a dot moving along your hand path
-      const T=cur.t; let i=0; while(i<T.length-2&&T[i+1]<=tau) i++;
-      const f=clamp((tau-T[i])/((T[i+1]-T[i])||1),0,1), q=lerp3(cur.pts[i],cur.pts[Math.min(T.length-1,i+1)],f);
-      ctx.fillStyle=K.fg; ctx.strokeStyle=K.surface; ctx.lineWidth=2.5; if(dot3(ctx,vw,q,0.04,7)){ ctx.fill(); ctx.stroke(); }
-    }
+    const HD=cur.head; let ball=pb&&!still?pb.toA(ballAt(pb.sc,tb)||pb.sc.C):HD;
+    if(!still&&(!(pb&&ballAt(pb.sc,tb))||V.len(V.sub(ball,HD))>PATH_R+0.05)) ball=null;
+    // the racket in 3D: at contact when still, otherwise where it is at time tau
+    const T=cur.t; let i=cur.ci, f=0;
+    if(!still){ i=0; while(i<T.length-2&&T[i+1]<=tau) i++; f=clamp((tau-T[i])/((T[i+1]-T[i])||1),0,1); }
+    const j=Math.min(T.length-1,i+1), hand=lerp3(cur.pts[i],cur.pts[j],f);
+    const rk=()=>{ if(cur.top[i]) drawRacket(ctx,vw,K,hand,V.norm(lerp3(cur.top[i],cur.top[j],f)),V.norm(lerp3(cur.face[i],cur.face[j],f))); };
+    const drawBall=()=>{ if(ball){ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1.5; if(dot3(ctx,vw,ball,0.033,6)){ ctx.fill(); ctx.stroke(); } } };
+    if(!still){ ctx.strokeStyle=K.ball; ctx.lineWidth=2; if(dot3(ctx,vw,HD,0.033,6)) ctx.stroke(); } // contact point
+    // draw whichever is further from the camera first
+    if(ball&&camZ(vw,ball)>camZ(vw,V.add(hand,HD))){ drawBall(); rk(); } else { rk(); drawBall(); }
+    ctx.fillStyle=K.fg; if(dot3(ctx,vw,hand,0.02,3.5)) ctx.fill();
   }else{
     ctx.fillStyle=K.muted; ctx.font='14px Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(r?'This swing has no tilt data, so no path can be drawn.':'Swing, or tap Demo swing, to see your path.',w/2,h/2);
@@ -1499,7 +1509,7 @@ function drawPath3d(c,orbit,inPage,tau){
   if(cur&&tgt){
     txt=`${matchPct(cur,tgt,tw)}% of this swing stays inside the target tunnel. Peak hand speed ${cur.vmax.toFixed(1)} m/s, target ${tgt.vmax.toFixed(1)} m/s.`;
     if(tgt.shot!==cur.shot) txt+=` The target is a ${SHOTS[tgt.shot].label.toLowerCase()}.`;
-  }else if(cur) txt=`Peak hand speed ${cur.vmax.toFixed(1)} m/s. The hollow dot is the start and the ball the contact point. The red dashed line is the ball coming in and the yellow one the ball leaving your racket. Tap Replay to watch the racket (dark dot) and the ball. Tap Set as target to keep this swing as your model, then compare the swings after it.`;
+  }else if(cur) txt=`Peak hand speed ${cur.vmax.toFixed(1)} m/s. The view faces the net, like the court replay. The coloured line is your hand, the hollow dot where it starts, and the racket is shown at contact. The red dashed line is the ball coming in and the yellow one the ball leaving your racket. Tap Replay to watch the racket and the ball move. Tap Set as target to keep this swing as your model, then compare the swings after it.`;
   else if(tgt) txt='Target saved. Swing to compare.';
   if(inPage){ $('matchTxt').textContent=txt; return; }
   // full screen: speed key and a one-line summary drawn on the canvas
@@ -1508,7 +1518,7 @@ function drawPath3d(c,orbit,inPage,tau){
   ctx.fillStyle=grd; ctx.fillRect(gx,gy,gw,8);
   ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textBaseline='top'; ctx.textAlign='left'; ctx.fillText('0',gx,gy+10); ctx.textAlign='right'; ctx.fillText(`${rmax} m/s`,gx+gw,gy+10);
   if(cur){ ctx.font=FONT; ctx.textBaseline='top'; ctx.textAlign='right'; let x=w-10; const y=h-18;
-    for(const [txt,col] of [['ball out',K.dark?K.ball:'#8E9A00'],['ball in',K.dark?'#F0A39B':'#A6463F'],['racket',K.fg]]){ ctx.fillStyle=K.muted; ctx.fillText(txt,x,y); x-=ctx.measureText(txt).width+12; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x+5,y+7,4.5,0,Math.PI*2); ctx.fill(); x-=10; }
+    for(const [txt,col] of [['ball out',K.dark?K.ball:'#8E9A00'],['ball in',K.dark?'#F0A39B':'#A6463F'],['hand',K.fg]]){ ctx.fillStyle=K.muted; ctx.fillText(txt,x,y); x-=ctx.measureText(txt).width+12; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(x+5,y+7,4.5,0,Math.PI*2); ctx.fill(); x-=10; }
     ctx.textAlign='right'; ctx.textBaseline='top'; ctx.font='600 13px Inter, system-ui, sans-serif'; ctx.fillStyle=K.fg;
     ctx.fillText(tgt?`${matchPct(cur,tgt,tw)}% inside the target`:`Peak hand speed ${cur.vmax.toFixed(1)} m/s`,w-10,8); }
 }
@@ -2579,7 +2589,7 @@ $('resetView').addEventListener('click',()=>{ pathOrbit.reset(); fitPathCam(); d
 $('setTarget').addEventListener('click',()=>{
   const r=curRes(), a=r&&alignedPath(r);
   if(!a){ $('matchTxt').textContent='There is no swing path to use as a target yet.'; return; }
-  S.target={pts:a.pts.map(p=>p.map(x=>+x.toFixed(3))),sp:a.sp.map(x=>+x.toFixed(2)),vmax:a.vmax,shot:r.shot};
+  S.target={pts:a.pts.map(p=>p.map(x=>+x.toFixed(3))),sp:a.sp.map(x=>+x.toFixed(2)),vmax:a.vmax,shot:r.shot,v:2};
   savePrefs(); drawPath3d();
 });
 $('clearTarget').addEventListener('click',()=>{ S.target=null; savePrefs(); drawPath3d(); });
