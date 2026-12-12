@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Padel swing lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column, court-blue header band, chalk-line cards. Ball yellow is used only for the primary action. */
+:root{
+  --bg:#ECF1F5; --surface:#FFFFFF; --fg:#0D2236; --muted:#566B7E; --line:#D3DDE6;
+  --court:#1D5FA6; --court-ink:#FFFFFF; --ball:#D6DF2A; --ball-ink:#1A2100;
+  --good:#1E8F5A; --warn:#A8690F; --bad:#C4423A; --track:#DDE6EE; --band:rgba(29,95,166,.16);
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1724; --surface:#112A40; --fg:#E8F0F7; --muted:#9AB0C3; --line:#21405C;
+    --court:#4C97E0; --good:#4CC38A; --warn:#E3B04B; --bad:#F07A70; --track:#1B364E; --band:rgba(76,151,224,.22);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1724; --surface:#112A40; --fg:#E8F0F7; --muted:#9AB0C3; --line:#21405C;
+  --court:#4C97E0; --good:#4CC38A; --warn:#E3B04B; --bad:#F07A70; --track:#1B364E; --band:rgba(76,151,224,.22);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--fg); font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:max(16px,env(safe-area-inset-top,0px)) max(32px,env(safe-area-inset-bottom,0px));
+}
+main{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2{margin:0;font-family:var(--display);letter-spacing:.01em}
+h1{font-size:34px;line-height:1.05;font-weight:700}
+h2{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sub{margin:6px 0 0;color:var(--muted);max-width:30ch}
+.pill{flex:none;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--track);color:var(--muted);white-space:nowrap}
+.pill.live{background:var(--good);color:#fff}
+.pill.warn{background:var(--warn);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:0 16px}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--court);outline-offset:2px}
+.primary{flex:1 1 180px;background:var(--ball);border-color:var(--ball);color:var(--ball-ink);font-weight:600;font-size:17px}
+.primary.running{background:var(--surface);border-color:var(--court);color:var(--fg)}
+.ghost{flex:0 1 auto}
+.notice{margin:0;padding:12px 14px;border-radius:10px;background:var(--surface);border:1.5px solid var(--warn);color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px}
+.chip[aria-pressed="true"]{background:var(--court);border-color:var(--court);color:var(--court-ink);font-weight:600}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.meter-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.meter-head b{font-family:var(--display);font-size:28px;font-variant-numeric:tabular-nums}
+.track{position:relative;height:14px;border-radius:7px;background:var(--track);overflow:hidden;margin-top:8px}
+.fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--court);border-radius:7px}
+.tick{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);opacity:.55}
+.state{margin:8px 0 0;color:var(--muted);min-height:1.5em}
+.score-line{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.score{font-family:var(--display);font-weight:700;font-size:92px;line-height:.85;font-variant-numeric:tabular-nums}
+.score small{font-size:24px;color:var(--muted);font-weight:600}
+.verdict{font-family:var(--display);font-size:26px;font-weight:600;line-height:1.1;padding-bottom:4px}
+.verdict span{display:block;font-family:var(--body);font-size:13px;font-weight:400;color:var(--muted)}
+.metric{margin-top:14px}
+.metric .l{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.metric .l b{font-variant-numeric:tabular-nums}
+.metric .l span{color:var(--muted)}
+.mtrack{position:relative;height:10px;margin-top:6px;border-radius:5px;background:var(--track)}
+.band{position:absolute;top:0;bottom:0;background:var(--band);border:1.5px solid var(--court);border-radius:5px}
+.dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid var(--surface);background:var(--muted)}
+.dot.good{background:var(--good)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+.smooth{display:flex;justify-content:space-between;margin-top:14px;font-size:14px}
+.smooth span{color:var(--muted)}
+canvas{display:block;width:100%;height:150px;margin-top:14px}
+.tips{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.tips li{padding:10px 12px;border-radius:10px;background:var(--bg)}
+.empty{color:var(--muted);margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{padding:10px 8px;border-radius:10px;background:var(--surface);border:1.5px solid var(--line);text-align:center;min-width:0}
+.stat b{display:block;font-family:var(--display);font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.hist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.hist button{width:100%;min-height:46px;display:grid;grid-template-columns:2.2rem 1fr auto auto;gap:10px;align-items:center;text-align:left;padding:0 12px;font-variant-numeric:tabular-nums}
+.hist button[aria-current="true"]{border-color:var(--court)}
+.hist .sc{font-family:var(--display);font-size:22px;font-weight:700}
+.hist .m{color:var(--muted);font-size:13px}
+details{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:0 16px}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600}
+details>div{padding:0 0 16px;color:var(--muted)}
+details label{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--fg)}
+input[type=range]{width:100%;accent-color:var(--court)}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd button{min-height:40px;font-size:13px;padding:0 12px}
+@media (prefers-reduced-motion:no-preference){.fill{transition:width .06s linear}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Padel swing lab</h1>
+      <p class="sub">Hold your phone like the racket, swing, and get scored on every shot.</p>
+    </div>
+    <span id="pill" class="pill">Idle</span>
+  </header>
+
+  <div class="row">
+    <button id="startBtn" class="primary" type="button">Start session</button>
+    <button id="demoBtn" class="ghost" type="button">Demo swing</button>
+  </div>
+  <p id="notice" class="notice" hidden></p>
+
+  <section>
+    <h2>Shot</h2>
+    <div id="shots" class="chips" role="group" aria-label="Shot type"></div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div class="meter-head"><h2>Racket speed</h2><b id="liveVal">0 °/s</b></div>
+    <div class="track" aria-hidden="true"><div id="liveFill" class="fill"></div><div id="liveTick" class="tick"></div></div>
+    <p id="state" class="state">Press Start, pick a shot, then swing.</p>
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>
+  </section>
+
+  <section>
+    <div class="hd"><h2 id="sumTitle">This session</h2><button id="resetBtn" type="button">Clear</button></div>
+    <div class="stats" id="stats"></div>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <details>
+    <summary>Settings</summary>
+    <div>
+      <label for="sens">Sensitivity: <span id="sensVal">1.0×</span></label>
+      <input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1">
+      <label for="speak"><input id="speak" type="checkbox" checked> Read feedback aloud</label>
+    </div>
+  </details>
+
+  <details>
+    <summary>How to hold the phone</summary>
+    <div>
+      <p>Grip the phone like a racket handle, with the screen facing the way the racket face would. Use a case and a firm grip or a wrist strap, and swing in open space without a ball.</p>
+      <p>Scores compare each swing with typical ranges for the shot. They are starting estimates for a phone in hand, so use the trend across your swings more than any single number.</p>
+    </div>
+  </details>
+</main>
+
+<script>
+/*ANALYSIS_START*/
+const SHOTS = {
+  forehand:{label:'Forehand', speed:[700,1400], dur:[250,550], tips:{
+    low:['Swing faster. Build speed through the hit.','More speed'],
+    high:['That was heavy for a forehand. Keep it controlled.','Ease off a little']}},
+  backhand:{label:'Backhand', speed:[600,1300], dur:[250,550], tips:{
+    low:['Swing faster. Drive through the ball with your shoulder.','More speed'],
+    high:['Too much speed for a backhand. Stay balanced.','Ease off a little']}},
+  volley:{label:'Volley', speed:[300,800], dur:[120,320], tips:{
+    low:['Add a firm punch at the end of the block.','Punch a bit more'],
+    high:['Volleys need a short block, not a full swing.','Shorter, less swing']}},
+  smash:{label:'Smash', speed:[1000,1900], dur:[180,420], tips:{
+    low:['Not enough speed for a smash. Whip through the ball.','Need more speed'],
+    high:['Very fast. Check you keep control at contact.','Control the speed']}},
+  bandeja:{label:'Bandeja', speed:[500,1100], dur:[220,480], tips:{
+    low:['A bit soft. Add a little more slice speed.','More speed'],
+    high:['Too much speed for a bandeja. Slice it, do not smash it.','Slow it down']}}
+};
+const BASE = {start:300, end:150, minPeak:450};
+
+function rangeScore(v, r, tolMul){
+  const tol=(r[1]-r[0])*(tolMul||0.8);
+  const d = v<r[0] ? r[0]-v : v>r[1] ? v-r[1] : 0;
+  return Math.max(0, 1-d/tol);
+}
+
+function analyze(samples, shotKey, minPeak){
+  const n=samples.length; if(n<8) return null;
+  const t0=samples[0].t;
+  const ts=samples.map(s=>s.t-t0);
+  const raw=samples.map(s=>s.g);
+  const gs=raw.map((v,i)=>{const a=raw[Math.max(0,i-1)],b=raw[Math.min(n-1,i+1)];return (a+v+b)/3;});
+  let pi=0; for(let i=1;i<n;i++) if(gs[i]>gs[pi]) pi=i;
+  const peak=gs[pi]; if(peak<minPeak) return null;
+  let si=pi; while(si>0 && gs[si]>0.25*peak) si--;
+  let ei=pi; while(ei<n-1 && gs[ei]>0.25*peak) ei++;
+  const dur=ts[ei]-ts[si]; if(dur<80 || dur>1500) return null;
+  const peakFrac=(ts[pi]-ts[si])/dur;
+  let bumps=1, mx=gs[si], tr=null;
+  for(let k=si+1;k<=ei;k++){
+    if(tr===null){
+      if(gs[k]>mx) mx=gs[k];
+      else if(gs[k]<mx-0.12*peak) tr=gs[k];
+    }else{
+      if(gs[k]<tr) tr=gs[k];
+      else if(gs[k]>tr+0.12*peak && gs[k]>0.4*peak){ bumps++; mx=gs[k]; tr=null; }
+    }
+  }
+  let peakAcc=0; for(let k=si;k<=ei;k++) peakAcc=Math.max(peakAcc,samples[k].a||0);
+  const sh=SHOTS[shotKey];
+  const sc={
+    speed:rangeScore(peak,sh.speed),
+    dur:rangeScore(dur,sh.dur),
+    timing:rangeScore(peakFrac,[0.5,0.85],1.2),
+    smooth:bumps<=1?1:bumps===2?0.7:bumps===3?0.45:0.2
+  };
+  const base=0.3*sc.speed+0.2*sc.dur+0.3*sc.timing+0.2*sc.smooth;
+  const score=Math.round(100*base*(0.4+0.6*sc.speed));
+  const cand=[];
+  if(sc.speed<0.8) cand.push({sev:1-sc.speed, tip:peak<sh.speed[0]?sh.tips.low:sh.tips.high});
+  if(sc.dur<0.8) cand.push({sev:1-sc.dur, tip:dur>sh.dur[1]
+    ?['The swing is long. Shorten the backswing and start the forward swing sooner.','Swing is too long']
+    :['The swing is rushed. Give it a little more room to build speed.','Swing is rushed']});
+  if(sc.timing<0.8) cand.push({sev:1-sc.timing, tip:peakFrac<0.5
+    ?['Your speed peaks too early, so you slow down before contact. Peak at the hit.','Peak came too early']
+    :['Your speed peaks very late. Start the forward swing earlier.','Peak came too late']});
+  if(sc.smooth<0.8) cand.push({sev:1-sc.smooth, tip:['The motion is jerky. Aim for one smooth stroke with no stop and start.','Jerky motion']});
+  cand.sort((a,b)=>b.sev-a.sev);
+  const tips=cand.slice(0,2).map(c=>c.tip);
+  if(!tips.length) tips.push(['Clean swing. Repeat it.','Clean swing']);
+  const verdict=score>=85?'Excellent':score>=70?'Good':score>=50?'Getting there':'Needs work';
+  return {shot:shotKey,peak,peakAcc,dur,peakFrac,bumps,sc,score,tips,verdict,ts,gs,si,ei,pi};
+}
+/*ANALYSIS_END*/
+
+const $=id=>document.getElementById(id);
+const swings=[]; let selected=-1, shot='forehand', running=false, gotData=false, watchdog=0, wake=null;
+let sens=1, speakOn=true;
+const thr=()=>({start:BASE.start/sens,end:BASE.end/sens,minPeak:BASE.minPeak/sens});
+
+try{ const s=parseFloat(localStorage.getItem('pl_sens')); if(s>=0.6&&s<=1.6) sens=s;
+     const sp=localStorage.getItem('pl_speak'); if(sp!==null) speakOn=sp==='1'; }catch(e){}
+$('sens').value=sens; $('sensVal').textContent=sens.toFixed(1)+'×'; $('speak').checked=speakOn;
+$('sens').addEventListener('input',e=>{sens=parseFloat(e.target.value);$('sensVal').textContent=sens.toFixed(1)+'×';
+  try{localStorage.setItem('pl_sens',String(sens));}catch(_){} placeTick();});
+$('speak').addEventListener('change',e=>{speakOn=e.target.checked;try{localStorage.setItem('pl_speak',speakOn?'1':'0');}catch(_){}});
+
+/* shot chips */
+const shotsEl=$('shots');
+Object.keys(SHOTS).forEach(k=>{
+  const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=SHOTS[k].label; b.dataset.k=k;
+  b.setAttribute('aria-pressed',k===shot?'true':'false');
+  b.addEventListener('click',()=>{shot=k;[...shotsEl.children].forEach(c=>c.setAttribute('aria-pressed',c.dataset.k===k?'true':'false'));renderSummary();});
+  shotsEl.appendChild(b);
+});
+
+/* live meter */
+const METER_MAX=2200; let liveG=0, raf=0;
+function placeTick(){ $('liveTick').style.left=Math.min(100,thr().start/METER_MAX*100)+'%'; }
+placeTick();
+function paintLive(){ raf=0; $('liveFill').style.width=Math.min(100,liveG/METER_MAX*100)+'%'; $('liveVal').textContent=Math.round(liveG)+' °/s'; }
+function setLive(g){ liveG=g; if(!raf) raf=requestAnimationFrame(paintLive); }
+
+function setPill(text,cls){ const p=$('pill'); p.textContent=text; p.className='pill'+(cls?' '+cls:''); }
+function setNotice(t){ const n=$('notice'); if(t){n.textContent=t;n.hidden=false;}else n.hidden=true; }
+function say(t){ if(!speakOn||!('speechSynthesis' in window)) return;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.rate=1.05; speechSynthesis.speak(u);}catch(e){} }
+
+/* swing detection */
+let buf=[], cur=null, cooldownUntil=0;
+function feed(s){
+  setLive(s.g);
+  const T=thr();
+  if(!cur){
+    buf.push(s); while(buf.length && s.t-buf[0].t>250) buf.shift();
+    if(s.t>cooldownUntil && s.g>T.start){ cur={samples:buf.slice(),lastAbove:s.t}; $('state').textContent='Swing detected…'; }
+  }else{
+    cur.samples.push(s);
+    if(s.g>T.end) cur.lastAbove=s.t;
+    if(s.t-cur.lastAbove>200 || s.t-cur.samples[0].t>2500){
+      const samples=cur.samples; cur=null; buf=[]; cooldownUntil=s.t+500;
+      const r=analyze(samples,shot,T.minPeak);
+      if(r) addSwing(r,false); else $('state').textContent='Too small to count. Swing a bit harder.';
+    }
+  }
+}
+function onMotion(e){
+  const r=e.rotationRate; if(!r||r.alpha==null) return;
+  const g=Math.hypot(r.alpha,r.beta,r.gamma);
+  let a=0; const l=e.acceleration, ag=e.accelerationIncludingGravity;
+  if(l&&l.x!=null) a=Math.hypot(l.x,l.y,l.z);
+  else if(ag&&ag.x!=null) a=Math.abs(Math.hypot(ag.x,ag.y,ag.z)-9.81);
+  if(!gotData){ gotData=true; clearTimeout(watchdog); setPill('Live','live'); setNotice(''); $('state').textContent='Ready. Swing when you like.'; }
+  feed({t:performance.now(),g,a});
+}
+
+async function start(){
+  if(typeof DeviceMotionEvent!=='undefined' && typeof DeviceMotionEvent.requestPermission==='function'){
+    try{ const p=await DeviceMotionEvent.requestPermission();
+      if(p!=='granted'){ setPill('Blocked','warn'); setNotice('Motion access was denied. Allow it for this page in your browser settings, then reload and try again.'); return; }
+    }catch(e){ setPill('Blocked','warn'); setNotice('Could not ask for motion access. Open this file in Safari or Chrome and try again.'); return; }
+  }
+  window.addEventListener('devicemotion',onMotion);
+  running=true; gotData=false; buf=[]; cur=null;
+  $('startBtn').textContent='Stop session'; $('startBtn').classList.add('running');
+  setPill('Waiting…','warn'); $('state').textContent='Waiting for sensors…';
+  watchdog=setTimeout(()=>{ if(!gotData){ setPill('No data','warn');
+    setNotice('No motion data is arriving. Open this file directly in Safari or Chrome on your phone (not in a chat or email preview), and allow motion access. You can still try the demo swing.'); } },2500);
+  try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request('screen'); }catch(e){}
+  if(speakOn && 'speechSynthesis' in window){ try{ speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){} }
+}
+function stop(){
+  window.removeEventListener('devicemotion',onMotion); running=false; clearTimeout(watchdog);
+  try{ wake&&wake.release(); }catch(e){} wake=null;
+  $('startBtn').textContent='Start session'; $('startBtn').classList.remove('running');
+  setPill('Idle',''); setLive(0); setNotice(''); $('state').textContent='Session paused.';
+  if('speechSynthesis' in window) try{speechSynthesis.cancel();}catch(e){}
+}
+$('startBtn').addEventListener('click',()=>running?stop():start());
+document.addEventListener('visibilitychange',async()=>{
+  if(running && document.visibilityState==='visible'){ try{ if(navigator.wakeLock) wake=await navigator.wakeLock.request('screen'); }catch(e){} }
+});
+
+/* demo swing */
+function demoSwing(){
+  const sh=SHOTS[shot], lerp=(a,b,u)=>a+(b-a)*u;
+  const peak=lerp(sh.speed[0]*0.85,sh.speed[1]*1.1,Math.random());
+  const dur=lerp(sh.dur[0]*0.9,sh.dur[1]*1.1,Math.random());
+  const D=dur/0.695, backMs=220, gapMs=90, step=16;
+  const total=250+backMs+gapMs+D+200; const out=[]; let t=0;
+  for(let x=0;x<total;x+=step){
+    let g=15;
+    const bx=x-250; if(bx>0&&bx<backMs) g+=0.3*peak*Math.sin(Math.PI*bx/backMs);
+    const fx=x-(250+backMs+gapMs); if(fx>0&&fx<D){ const u=fx/D; g+=peak*Math.pow(Math.sin(Math.PI*Math.pow(u,1.609)),1.2); }
+    g*=1+(Math.random()-0.5)*0.06;
+    out.push({t:t,g:g,a:g/38}); t+=step;
+  }
+  const r=analyze(out,shot,thr().minPeak);
+  if(r) addSwing(r,true);
+}
+$('demoBtn').addEventListener('click',demoSwing);
+
+/* results */
+function addSwing(r,demo){
+  r.demo=demo; r.n=swings.length+1; swings.push(r); selected=swings.length-1;
+  if(!demo && navigator.vibrate) try{navigator.vibrate(30);}catch(e){}
+  renderResult(); renderSummary();
+  $('state').textContent=(demo?'Demo swing scored. ':'Scored. ')+'Swing again when ready.';
+  say(SHOTS[r.shot].label+'. '+r.score+'. '+r.tips[0][1]+'.');
+}
+const dotCls=s=>s>=0.8?'good':s>=0.5?'warn':'bad';
+function metric(label,valText,target,v,lo,hi,min,max,sc){
+  const pos=x=>Math.max(0,Math.min(100,(x-min)/(max-min)*100));
+  return '<div class="metric"><div class="l"><span>'+label+'</span><b>'+valText+'</b></div>'+
+    '<div class="mtrack" role="img" aria-label="'+label+' '+valText+', target '+target+'">'+
+    '<div class="band" style="left:'+pos(lo)+'%;width:'+(pos(hi)-pos(lo))+'%"></div>'+
+    '<div class="dot '+dotCls(sc)+'" style="left:'+pos(v)+'%"></div></div>'+
+    '<div class="l"><span>Target '+target+'</span><span></span></div></div>';
+}
+function renderResult(){
+  const r=swings[selected]; const el=$('result');
+  if(!r){ el.innerHTML='<p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>'; return; }
+  const sh=SHOTS[r.shot];
+  const smoothTxt=r.bumps<=1?'One smooth stroke':r.bumps===2?'Slightly jerky':'Jerky';
+  el.innerHTML=
+    '<div class="score-line"><div class="score">'+r.score+'<small>/100</small></div>'+
+    '<div class="verdict">'+r.verdict+'<span>'+sh.label+(r.demo?' · demo swing':' · swing '+r.n)+'</span></div></div>'+
+    metric('Peak racket speed',Math.round(r.peak)+' °/s',sh.speed[0]+'–'+sh.speed[1]+' °/s',r.peak,sh.speed[0],sh.speed[1],0,2200,r.sc.speed)+
+    metric('Where speed peaks',Math.round(r.peakFrac*100)+'% through','50–85%',r.peakFrac*100,50,85,0,100,r.sc.timing)+
+    metric('Hitting phase',Math.round(r.dur)+' ms',sh.dur[0]+'–'+sh.dur[1]+' ms',r.dur,sh.dur[0],sh.dur[1],0,800,r.sc.dur)+
+    '<div class="smooth"><span>Smoothness</span><b>'+smoothTxt+'</b></div>'+
+    '<canvas id="chart" aria-label="Racket speed during the swing"></canvas>'+
+    '<ul class="tips">'+r.tips.map(t=>'<li>'+t[0]+'</li>').join('')+'</ul>';
+  drawChart(r);
+}
+function drawChart(r){
+  const c=$('chart'); if(!c) return;
+  const dpr=window.devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+  c.width=Math.round(w*dpr); c.height=Math.round(h*dpr);
+  const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
+  const cs=getComputedStyle(document.documentElement), col=n=>cs.getPropertyValue(n).trim();
+  const sh=SHOTS[r.shot], padX=6, padT=14, padB=18;
+  const T=r.ts[r.ts.length-1]||1, maxY=Math.max(2000,r.peak*1.15,sh.speed[1]*1.1);
+  const X=t=>padX+t/T*(w-2*padX), Y=v=>h-padB-v/maxY*(h-padT-padB);
+  x.fillStyle=col('--band'); x.fillRect(padX,Y(sh.speed[1]),w-2*padX,Y(sh.speed[0])-Y(sh.speed[1]));
+  x.fillStyle=col('--track'); x.fillRect(X(r.ts[r.si]),padT,X(r.ts[r.ei])-X(r.ts[r.si]),h-padT-padB);
+  x.strokeStyle=col('--line'); x.lineWidth=1; x.beginPath(); x.moveTo(padX,h-padB+.5); x.lineTo(w-padX,h-padB+.5); x.stroke();
+  x.strokeStyle=col('--court'); x.lineWidth=2.5; x.lineJoin='round'; x.beginPath();
+  r.gs.forEach((v,i)=>{ const px=X(r.ts[i]),py=Y(v); i?x.lineTo(px,py):x.moveTo(px,py); }); x.stroke();
+  x.fillStyle=col('--fg'); x.beginPath(); x.arc(X(r.ts[r.pi]),Y(r.peak),4.5,0,Math.PI*2); x.fill();
+  x.fillStyle=col('--muted'); x.font='12px '+col('--body'); x.textBaseline='alphabetic';
+  x.fillText('Shaded: hitting phase. Band: target speed.',padX,h-3);
+}
+window.addEventListener('resize',()=>{ const r=swings[selected]; if(r) drawChart(r); });
+
+function renderSummary(){
+  const mine=swings.filter(s=>s.shot===shot);
+  $('sumTitle').textContent=SHOTS[shot].label+' this session';
+  const avg=mine.length?Math.round(mine.reduce((a,s)=>a+s.score,0)/mine.length):'–';
+  const best=mine.length?Math.max(...mine.map(s=>s.score)):'–';
+  let cons='–';
+  const last=mine.slice(-5);
+  if(last.length>=3){
+    const m=last.reduce((a,s)=>a+s.peak,0)/last.length;
+    const sd=Math.sqrt(last.reduce((a,s)=>a+(s.peak-m)**2,0)/last.length);
+    const cv=sd/m; cons=cv<0.1?'High':cv<0.2?'Medium':'Low';
+  }
+  $('stats').innerHTML=
+    '<div class="stat"><b>'+mine.length+'</b><span>Swings</span></div>'+
+    '<div class="stat"><b>'+avg+'</b><span>Average</span></div>'+
+    '<div class="stat"><b>'+best+'</b><span>Best</span></div>'+
+    '<div class="stat"><b>'+cons+'</b><span>Consistency</span></div>';
+  const h=$('hist'); h.innerHTML='';
+  if(!mine.length){ h.innerHTML='<li class="empty">Swings for this shot will be listed here.</li>'; return; }
+  mine.slice().reverse().forEach(s=>{
+    const li=document.createElement('li'); const b=document.createElement('button'); b.type='button';
+    if(swings[selected]===s) b.setAttribute('aria-current','true');
+    b.innerHTML='<span class="m">#'+s.n+'</span><span class="sc">'+s.score+'</span><span class="m">'+Math.round(s.peak)+' °/s</span><span class="m">'+Math.round(s.dur)+' ms</span>';
+    b.addEventListener('click',()=>{ selected=swings.indexOf(s); renderResult(); renderSummary(); window.scrollTo({top:$('result').offsetTop-12,behavior:'smooth'}); });
+    li.appendChild(b); h.appendChild(li);
+  });
+}
+$('resetBtn').addEventListener('click',()=>{ swings.length=0; selected=-1; renderResult(); renderSummary(); });
+renderSummary();
+</script>
+</body>
+</html>
