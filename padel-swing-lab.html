@@ -148,7 +148,12 @@ body.fs-open{overflow:hidden}
 .fs-bar{display:flex;align-items:center;gap:6px;padding:8px 10px}
 .fs-head{flex:1;min-width:0}
 .fs-head h2{font-size:14px}
-.fs-info{margin:-4px 10px 8px;font-size:14px;color:var(--fg)}
+.fs-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-4px 10px 8px}
+.fs-info p{margin:0;flex:1 1 200px;font-size:14px}
+.fs-acts{display:flex;gap:6px}
+.fs-acts button{min-height:40px;padding:0 12px;font-size:13px}
+.aimrow{margin-top:12px;align-items:center}
+.aimrow button{min-height:44px}
 .fs-bar button{min-height:44px;padding:0 12px;font-size:14px;flex:none}
 #fsPrev,#fsNext{font-size:22px;line-height:1;padding:0 12px}
 .fs-grid{flex:1;min-height:0;display:grid;gap:8px;padding:0 8px 8px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,0.75fr) minmax(0,1.1fr) minmax(0,1.5fr)}
@@ -191,6 +196,7 @@ body.fs-open{overflow:hidden}
   <div class="row">
     <button id="startBtn" class="primary" type="button">Start session</button>
     <button id="demoBtn" class="ghost" type="button">Demo swing</button>
+    <button id="fsTop" class="ghost" type="button">Full screen</button>
   </div>
   <p id="notice" class="notice" hidden></p>
 
@@ -229,6 +235,7 @@ body.fs-open{overflow:hidden}
   <section class="card" id="courtCard">
     <div class="hd"><h2>Court replay</h2><div class="row"><button id="fsOpen" type="button">Full screen</button><button id="playBtn" type="button">Replay</button></div></div>
     <canvas id="court3d" aria-label="Padel court with net, racket and ball"></canvas>
+    <div class="row aimrow"><button id="aimBtn" type="button">Set net direction</button><span id="aimTxt" class="small"></span></div>
     <p id="shotTxt" style="margin:12px 0 0"></p>
     <div class="chips" id="spd" role="group" aria-label="Replay speed">
       <button class="chip" type="button" data-s="0.25" aria-pressed="false">¼× speed</button>
@@ -288,7 +295,8 @@ body.fs-open{overflow:hidden}
     <button id="fsPlay" type="button">Replay</button>
     <button id="fsClose" type="button">Close</button>
   </div>
-  <p id="fsInfo" class="fs-info"></p>
+  <div class="fs-info"><p><span id="fsInfo"></span> <span id="fsLive" class="small"></span></p>
+    <div class="fs-acts"><button id="fsAim" type="button">Set net direction</button><button id="fsDemo" type="button">Demo swing</button></div></div>
   <div class="fs-grid">
     <section class="fs-panel fs-chart"><h3>Speed and smoothness</h3><canvas id="fsTrace" aria-label="Racket speed through the swing, with each separate push numbered"></canvas></section>
     <section class="fs-panel fs-path"><h3>3D swing path</h3><canvas id="fsPath" aria-label="3D path of your hand through the swing, coloured by speed"></canvas></section>
@@ -663,17 +671,21 @@ const DEMO_GEO={
   gancho:  {e1:[0.8,0,0.6],    e2:[0,1,-0.08], up:0.1,  open:-0.02},
   contra:  {e1:[1,0,0],        e2:[0,1,0.60],  up:0.1,  open:0.40}
 };
-function makeDemo(shotKey,now,pl){
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+// turn a recorded swing about the vertical: the world acceleration and the compass part of the orientation
+function turnSamples(d,deg){ const a=deg*Math.PI/180; for(const s of d){ if(s.aw) s.aw=V.yaw(s.aw,-a); if(s.oa!=null) s.oa=((s.oa-deg)%360+360)%360; } return d; }
+function makeDemo(shotKey,now,pl,aimDeg,opts){
   const hs=(pl||DEFAULT_PLAYER).hs, H=(pl||DEFAULT_PLAYER).H, mir=a=>[a[0]*hs,a[1],a[2]];
-  const sh=SHOTS[shotKey], geo=DEMO_GEO[shotKey], rnd=(a,b)=>a+Math.random()*(b-a);
+  const R=(opts&&opts.rng)||Math.random, sh=SHOTS[shotKey], geo=DEMO_GEO[shotKey], rnd=(a,b)=>a+R()*(b-a);
   const span=(r,a,b)=>rnd(lerp(r[0],r[1],a),lerp(r[0],r[1],b));
   let peak=span(sh.speed,0.25,0.85), durMs=span(sh.dur,0.2,0.8), pf=rnd(0.56,0.78), hitch=false, lift=rnd(-0.03,0.03);
-  const q=Math.random(); // most demo swings are good; some show a typical fault
+  const q=R(); // most demo swings are good; some show a typical fault
   if(q<0.12){ peak=sh.speed[0]*rnd(0.55,0.8); lift-=0.05; }
   else if(q<0.22){ pf=rnd(0.25,0.38); lift-=0.08; }
   else if(q<0.32){ hitch=true; lift+=0.05; }
   else if(q<0.4){ durMs=sh.dur[1]*rnd(1.3,1.7); lift+=0.1; }
   lift-=((peak-sh.speed[0])/(sh.speed[1]-sh.speed[0])-0.55)*0.3; // faster swings are hit flatter
+  lift+=(opts&&opts.lift)||0;
   const flaw=q<0.12?'slow':q<0.22?'early':q<0.32?'hitch':q<0.4?'long':'';
   peak=Math.max(peak,480);
   const D=durMs*1.5/1000, fP=pf*D, dt=1/60, pre=0.35, post=0.3, N=Math.round((pre+D+post)/dt);
@@ -687,7 +699,7 @@ function makeDemo(shotKey,now,pl){
     }
     w.push(g);
   }
-  const noise=s=>(Math.random()-0.5)*2*s, gyro=w.map(x=>Math.max(0,x+8+noise(6)));
+  const noise=s=>(R()-0.5)*2*s, gyro=w.map(x=>Math.max(0,x+8+noise(6)));
   // contact = peak of the smoothed gyro reading, exactly as analyze() will find it
   const gsm=gyro.map((x,i)=>(gyro[Math.max(0,i-1)]+x+gyro[Math.min(N-1,i+1)])/3);
   let pk=0; for(let i=1;i<N;i++) if(gsm[i]>gsm[pk]) pk=i;
@@ -703,6 +715,7 @@ function makeDemo(shotKey,now,pl){
     let fc=V.norm(V.add(tan,V.mul(Z,geo.open))); fc=V.norm(V.sub(fc,V.mul(top,V.dot(fc,top))));
     tops.push(top); faces.push(fc);
   }
+  if(aimDeg){ const a=-aimDeg*Math.PI/180; for(let i=0;i<N;i++){ pos[i]=V.yaw(pos[i],a); tops[i]=V.yaw(tops[i],a); faces[i]=V.yaw(faces[i],a); } } // turn the whole swing to aim
   const t0=now==null?0:now, out=[], deg=180/Math.PI;
   for(let i=0;i<N;i++){
     const aw=(i>0&&i<N-1)?V.mul(V.add(V.sub(pos[i+1],V.mul(pos[i],2)),pos[i-1]),1/(dt*dt)):[0,0,0];
@@ -732,7 +745,14 @@ S.hand='right'; S.height=175;
 { const hd=contactHeights(1.75); for(const k in SHOT_PHYS) S.pos[k]={d:SHOT_PHYS[k].d,h:hd[k]}; }
 const player=()=>({H:S.height/100, hs:S.hand==='left'?-1:1});
 const curRes=()=>S.hist[S.cur]||null;
+S.netYaw=null;
+const AIM_HINT='To see your left-right aim, start a session, point the top of the phone at the net and tap Set net direction.';
 
+function applyPos(){ // distance from each shot's usual position, contact height from your height; your own changes are kept
+  const p=S._prefPos||{}, hd=contactHeights(S.height/100), pl=player();
+  for(const k in S.pos){ const sv=p.pos&&p.pos[k];
+    S.pos[k]={d:p.posVer===2&&sv?clamp(+sv.d,1,9):shotSpot(k,pl).d, h:p.height&&sv?clamp(+sv.h,0.3,3):hd[k]}; }
+}
 function loadPrefs(){
   try{
     const p=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(!p) return;
@@ -744,14 +764,13 @@ function loadPrefs(){
     if(p.hand==='left'||p.hand==='right') S.hand=p.hand;
     if(p.techView==='court'||p.techView==='move') TS.view=p.techView;
     if(p.height) S.height=clamp(Math.round(+p.height),120,220);
-    if(p.pos) for(const k in S.pos) if(p.pos[k]) S.pos[k]={d:clamp(+p.pos[k].d,1,9),h:clamp(+p.pos[k].h,0.3,3)};
-    { const hd=contactHeights(S.height/100); for(const k in S.pos) if(!p.height||!p.pos||!p.pos[k]) S.pos[k].h=hd[k]; } // new shots start from your height
+    S._prefPos=p;
     if(p.tw) $('tw').value=clamp(+p.tw,8,40);
     if(p.target&&Array.isArray(p.target.pts)) S.target=p.target;
   }catch(e){}
 }
 function savePrefs(){
-  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,techView:TS.view,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,tw:+$('tw').value,target:S.target})); }catch(e){}
+  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,techView:TS.view,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,posVer:2,tw:+$('tw').value,target:S.target})); }catch(e){}
 }
 
 /* ---------- colours and canvas ---------- */
@@ -872,16 +891,26 @@ async function startSession(){
 function stopSession(){
   window.removeEventListener('devicemotion',onMotion);
   window.removeEventListener('deviceorientation',onOrient);
-  S.running=false; S.cap=null; S.live=0;
+  S.running=false; S.cap=null; S.live=0; S.netYaw=null; // the sensors' heading may restart, so aim again next session
+  $('aimTxt').textContent=AIM_HINT;
   $('startBtn').textContent='Start session'; $('startBtn').classList.remove('running');
   setPill('Idle',''); setState(S.hist.length?'Session paused. Press Start to carry on.':'Press Start, pick a shot, then swing.');
   wake(false); kick();
 }
 function onOrient(e){ S.ori={a:e.alpha,b:e.beta,g:e.gamma}; }
+/* Aim needs to know which way the net is. Point the top of the phone at the net and tap: that heading becomes "straight". */
+function setNetDirection(){
+  const o=S.ori, msg=t=>{ $('aimTxt').textContent=t; setState(t); };
+  if(!S.running||o.b==null||o.g==null){ msg('Start a session first, then point the top of the phone at the net and tap Set net direction.'); return; }
+  const R=rotM(o.a||0,o.b,o.g), top=[R[0][1],R[1][1],R[2][1]];
+  if(Math.abs(top[2])>0.8){ msg('Hold the phone more level, with the top pointing at the net, and tap again.'); return; }
+  S.netYaw=Math.atan2(top[0],top[1]);
+  msg('Net direction set. Each swing now shows your left-right aim on the court.');
+}
 function onMotion(e){
   if(!S.running||S.demo) return;
   const rr=e.rotationRate; if(!rr||(rr.alpha==null&&rr.beta==null&&rr.gamma==null)) return;
-  if(!S.gotMotion){ S.gotMotion=true; hideNotice(); setPill('Live','live'); setState('Ready. Swing when you like.'); }
+  if(!S.gotMotion){ S.gotMotion=true; hideNotice(); setPill('Live','live'); setState(S.netYaw==null?'Ready. To practise aiming, point the top of the phone at the net and tap Set net direction.':'Ready. Swing when you like.'); }
   const g=Math.hypot(rr.alpha||0,rr.beta||0,rr.gamma||0);
   const o=S.ori, hasO=o.b!=null&&o.g!=null;
   let up=null;
@@ -919,10 +948,25 @@ function finishCapture(){
 }
 
 /* ---------- demo ---------- */
+/* A demo swing aimed at the shot's target: turned to face it, and for a good swing, lifted just enough to reach its depth.
+   A little random error is added, and swings with a fault keep their natural miss. */
+function demoSamples(k){
+  const pl=player(), sp=shotSpot(k,pl), now=performance.now(), seed=(Math.random()*2147483647)|0;
+  const gauss=()=>(Math.random()+Math.random()+Math.random()+Math.random()-2)*1.73;
+  const want=Math.atan2(sp.target[0]-sp.x,sp.target[1]-sp.y)*180/Math.PI+(SHOT_PHYS[k].backward?180:0)+gauss()*4;
+  const make=lift=>{ const d=makeDemo(k,now,pl,0,{rng:mulberry32(seed),lift}), r=analyze(d,k,100);
+    if(r) turnSamples(d,want-estimateLaunch(r,pl).heading*180/Math.PI); return d; };
+  const landY=d=>{ const r=analyze(d,k,100); if(!r) return null; r.demo=true; r.netYaw=0; const sim=courtScene(r).sim;
+    return sim.outcome==='in'||sim.outcome==='short'?sim.land[1]:sim.outcome==='net'?-5:30; };
+  const first=make(0); if(first.flaw) return first;
+  let lo=-0.3, hi=0.35;
+  for(let i=0;i<9;i++){ const mid=(lo+hi)/2, y=landY(make(mid)); if(y==null) return first; if(y<sp.target[1]) lo=mid; else hi=mid; }
+  return make((lo+hi)/2+gauss()*0.025);
+}
 function startDemo(){
   if(S.demo) return;
   primeSpeech(); hideNotice();
-  S.cap=null; S.demo={samples:makeDemo(S.shot,performance.now(),player()), t0:null, i:0};
+  S.cap=null; S.demo={samples:demoSamples(S.shot), t0:null, i:0};
   setPill('Demo',''); setState(`Demo ${SHOTS[S.shot].label.toLowerCase()}…`); kick();
 }
 function stepDemo(ts){
@@ -960,12 +1004,13 @@ function updateMeter(){
   const v=S.live; S.shown=v>S.shown?v:S.shown*0.88+v*0.12; if(S.shown<0.5) S.shown=0;
   $('liveVal').textContent=`${fmt(Math.round(S.shown/10)*10)} °/s`;
   $('liveFill').style.width=`${clamp(S.shown/METER_MAX,0,1)*100}%`;
+  if(FS.open) $('fsLive').textContent=S.running||S.demo?`· live ${fmt(Math.round(S.shown/10)*10)} °/s`:'';
 }
 function placeTick(){ $('liveTick').style.left=`${SHOTS[S.shot].speed[0]/METER_MAX*100}%`; }
 
 /* ---------- results ---------- */
 function addResult(r,demo){
-  r.demo=demo; r.at=new Date();
+  r.demo=demo; r.at=new Date(); r.netYaw=demo?0:S.netYaw; // demo swings are made facing the net
   S.hist.push(r); S.cur=S.hist.length-1;
   r.result=outcomeWords(r);
   setState(`${SHOTS[r.shot].label}: ${r.score}. ${r.result?r.result+'. ':''}${r.tips[0][0]}`);
@@ -985,11 +1030,12 @@ function outcomeWords(r){
     if(sim.outcome==='in'){
       if(r.shot==='serve'&&sim.land[1]>COURT.svc) return 'Fault, the serve is long';
       const pre=sim.ownGlassZ!=null?'Off your glass and in':'In';
+      const sc=courtScene(r), tgt=sc.tdist==null?'':sc.tdist<1?', on target':`, ${(Math.round(sc.tdist*2)/2).toString()} metres off target, ${missWords(sc)}`;
       if(sim.overSide) return `${pre}, then out over the side wall, point won`;
       if(sim.overWall) return `${pre}, then out over the back wall, point won`;
-      if(sim.glassZ!=null) return `${pre}, then off the back glass`;
-      if(sim.sideZ!=null) return `${pre}, then off the side glass`;
-      return pre;
+      if(sim.glassZ!=null) return `${pre}, then off the back glass${tgt}`;
+      if(sim.sideZ!=null) return `${pre}, then off the side glass${tgt}`;
+      return pre+tgt;
     }
     return {net:'Into the net',short:'Short, it lands on your side',wall:'Out, it hits the back glass before bouncing',over:'Out, over the back wall',
       side:'Out, it hits the side wall before bouncing',ownover:'Out, over your own back wall'}[sim.outcome]||'';
@@ -1027,7 +1073,8 @@ function pushPeaks(r){
   return out;
 }
 function drawTrace(c,big){
-  c=c||$('trace'); const r=curRes(); if(!shown(c)||!r) return;
+  c=c||$('trace'); const r=curRes(); if(!shown(c)) return;
+  if(!r){ if(big){ const {ctx,w,h}=fitCanvas(c); if(ctx){ ctx.clearRect(0,0,w,h); ctx.fillStyle=cols().muted; ctx.font='14px Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('Your racket speed shows here after a swing.',w/2,h/2+8); } } return; }
   const {ctx,w,h}=fitCanvas(c); if(!ctx) return;
   const K=cols(), sh=SHOTS[r.shot], n=r.ts.length, T=r.ts[n-1]||1, top=Math.max(r.peak,sh.speed[1])*1.12;
   const L=big?10:4,R=big?10:4,Tp=big?44:18,B=big?20:18, X=t=>L+t/T*(w-L-R), Y=v=>h-B-v/top*(h-Tp-B);
@@ -1162,13 +1209,33 @@ function swingFrames(r,L,pl){
   }
   return {t,pts,top,face,pk,i0:Math.max(0,r.si-3),i1:Math.min(n-1,r.ei+3)};
 }
+/* Where a shot is usually played from (its on-court situation) and where it should go. */
+function shotSpot(k,pl){
+  const Sd=SIT[k], ck=TECH[k].keys.find(q=>q.c), s=pl.H/1.75, x=(Sd.me[0]+ck.rk[0]*s)*pl.hs, y=Sd.me[1]+ck.rk[1]*s, t=Sd.out[Sd.aimAt||0][0];
+  return {x, y, d:clamp(Math.round(-y*2)/2,1,9), target:[t[0]*pl.hs,t[1],0]};
+}
+const othersCache={};
+function othersFor(k,pl){ // partner and opponents in a ready stance, as in the shot's situation
+  const key=k+'|'+pl.hs; if(othersCache[key]) return othersCache[key];
+  const Sd=SIT[k], mx=p=>[p[0]*pl.hs,p[1],0], ready=b=>Object.assign({rflift:0,lflift:0,lfz:0,rfz:0,bend:0,el:null,le:null},b);
+  const list=[{pos:mx(Sd.partner),rot:false,role:'partner'}].concat(Sd.opp.map((o,i)=>({pos:mx(o),rot:true,role:i===Sd.hit?'hitter':'opp'})));
+  for(const o of list) o.J=moveJ(techPlace(techSkeleton(ready(Math.abs(o.pos[1])<5?NETREADY:READY)),{H:1.78,hs:1}),o.rot,o.pos);
+  return othersCache[key]=list;
+}
 function courtScene(r){
-  const pos=S.pos[r.shot], pl=player(), key=[pos.d,pos.h,S.power,pl.H,pl.hs].join('|');
+  const pos=S.pos[r.shot], pl=player(), key=[pos.d,pos.h,S.power,pl.H,pl.hs,r.netYaw].join('|');
   if(r._sc&&r._sc.key===key) return r._sc;
-  const ph=SHOT_PHYS[r.shot], L0=estimateLaunch(r,pl), cx=ph.cx??CONTACT_X;
-  const L=ph.backward?Object.assign({},L0,{heading:L0.heading+Math.PI}):L0; // contrapared: you face your own back glass
+  const ph=SHOT_PHYS[r.shot], L0=estimateLaunch(r,pl), spot=shotSpot(r.shot,pl), cx=spot.x;
+  // left-right aim: the launch direction compared with the net direction you set (demo swings are made facing the net)
+  let az=ph.az||0, rot=L0.heading+(ph.backward?Math.PI:0), aimed=false;
+  if(r.netYaw!=null&&L0.fromSensors){
+    const rel=Math.atan2(Math.sin(L0.heading-r.netYaw),Math.cos(L0.heading-r.netYaw));
+    const a=ph.backward?Math.PI-rel:rel; // contrapared: measured from your own back glass
+    az=clamp(Math.atan2(Math.sin(a),Math.cos(a))*180/Math.PI,-50,50); rot=r.netYaw; aimed=true;
+  }
+  const L=Object.assign({},L0,{heading:rot});
   const C=[cx,-pos.d,pos.h];
-  const sim=simulateBall(L,{dist:pos.d,h:pos.h,power:S.power,x:cx,az:ph.az,backward:ph.backward});
+  const sim=simulateBall(L,{dist:pos.d,h:pos.h,power:S.power,x:cx,az,backward:ph.backward});
   const sw=swingFrames(r,L,pl);
   const Hc=V.sub(C,V.mul(V.norm(sw.top[sw.pk]),RACKET_LEN));
   const hand=sw.pts.map(q=>V.add(Hc,q));
@@ -1183,9 +1250,18 @@ function courtScene(r){
     :sh==='half'?{from:[C[0]-0.3,C[1]+4,0.8],arc:0.2,T:0.45}
     :high?{from:[cx-0.3*pl.hs,4,5.5],arc:2,T:0.7}:{from:[cx-0.4*pl.hs,5,1.3],arc:0.8,T:0.7};
   const ok=sim.outcome==='in'&&!(sh==='serve'&&sim.land[1]>COURT.svc);
+  // the ball's route from the opponent to you, from the shot's situation, ending at your contact point
+  const Sd=SIT[sh], mx=q=>[q[0]*pl.hs,q[1],q[2]||0], segs=[]; let Tin=0;
+  if(Sd.inc){ let a=mx(Sd.inc[0]); for(let i=1;i<Sd.inc.length;i++){ const [q,T]=Sd.inc[i], b=q==='C'?C:mx(q); segs.push({a,b,T,t0:Tin}); Tin+=T; a=b; } }
+  const target=spot.target, land=sim.land, tdist=ok&&land?Math.hypot(land[0]-target[0],land[1]-target[1]):null;
   r._sc={key,L,sim,C,hand,top:sw.top,face:sw.face,t:sw.t,pk:sw.pk,i0:sw.i0,i1:sw.i1,tc:sw.t[sw.pk],
-    body:{x:Hc[0]+ph.side*pl.hs*0.28*pl.H,y:Hc[1]-0.14*pl.H},pl,inc,inT:inc.T,ok};
+    body:{x:Hc[0]+ph.side*pl.hs*0.28*pl.H,y:Hc[1]-0.14*pl.H},pl,inc,inT:inc.T,ok,az,aimed,segs,Tin,target,tdist,others:othersFor(sh,pl)};
   return r._sc;
+}
+// which way a shot missed the target, as seen from the player facing the net
+function missWords(sc){
+  const dx=sc.sim.land[0]-sc.target[0], dy=sc.sim.land[1]-sc.target[1];
+  return Math.abs(dx)>=Math.abs(dy)?`too far ${dx>0?'right':'left'}`:dy>0?'too long':'too short';
 }
 function outcomeHTML(sc,r){
   const sim=sc.sim, L=sc.L, f1=n=>n.toFixed(1), nh=netHeight(sim.netX??CONTACT_X);
@@ -1213,12 +1289,22 @@ function outcomeHTML(sc,r){
   }else if(sim.outcome==='wall'){
     body=sim.wallZ<0.2?'It hits the bottom of the back glass before bouncing.':`It hits the back glass ${f1(sim.wallZ)} m up before bouncing.`;
   }else body='It flies over the back wall without bouncing.';
-  const info=`Ball about ${Math.round(sim.v0*3.6)} km/h, leaving the racket ${Math.abs(Math.round(L.elev))}° ${L.elev>=0?'upward':'downward'}, with ${SHOT_PHYS[r.shot].spinTxt}.`;
+  if(sc.tdist!=null) body+=sc.tdist<1?' On target.':` It lands ${sc.tdist.toFixed(1)} m from the target, ${missWords(sc)}.`;
+  const aimTxt=sc.aimed?(Math.abs(sc.az)<1?' Aimed straight down the court.':` Aimed ${Math.abs(Math.round(sc.az))}° to the ${sc.az>0?'right':'left'}.`)
+    :r.demo?'':(r.netYaw==null?' Set the net direction to see your left-right aim.':'');
+  const info=`Ball about ${Math.round(sim.v0*3.6)} km/h, leaving the racket ${Math.abs(Math.round(L.elev))}° ${L.elev>=0?'upward':'downward'}, with ${SHOT_PHYS[r.shot].spinTxt}.${aimTxt}`;
   const note=L.fromSensors?'':' This swing has no tilt data, so a typical launch angle for the shot is used.';
   return `<b class="${ok?'ok':'no'}">${head}.</b> ${body} <span class="small">${info}${note}</span>`;
 }
+let courtCamKey=null;
+function fitCourtCam(k){
+  const pl=player(), key=k+'|'+pl.hs; if(key===courtCamKey) return; courtCamKey=key;
+  const sp=shotSpot(k,pl), def={yaw:0.38*(sp.x<0?-1:1),pitch:0.32,dist:12,target:[sp.x*0.4,sp.y*0.45+0.6,0.5]};
+  courtOrbit.setDef(def); fsCourtOrbit.setDef(def);
+}
 function updateCourtCard(){
   const r=curRes(), k=r?r.shot:S.shot, pos=S.pos[k];
+  fitCourtCam(k);
   $('cDist').value=pos.d; $('cH').value=pos.h; $('cP').value=Math.round(S.power*100);
   $('cDistVal').textContent=`${pos.d} m`; $('cHVal').textContent=`${pos.h.toFixed(1)} m`; $('cPVal').textContent=`${Math.round(S.power*100)}%`;
   $('playBtn').disabled=!r;
@@ -1227,7 +1313,7 @@ function updateCourtCard(){
 function play(){
   const r=curRes(); if(!r||$('courtCard').hidden) return;
   const sc=courtScene(r), tEnd=sc.t[sc.t.length-1];
-  const from=Math.max(0,Math.min(sc.t[sc.i0],sc.tc-0.8)-0.15), to=Math.max(tEnd,sc.tc+sc.sim.end)+0.5;
+  const lead=sc.segs.length?Math.min(sc.Tin,2.2):0.8, from=Math.min(sc.t[sc.i0],sc.tc-lead)-0.15, to=Math.max(tEnd,sc.tc+sc.sim.end)+0.5;
   S.anim={t0:null,from,to}; setPlayLabel('Playing…'); kick();
 }
 function redrawCourt(){ if(!S.anim) drawCourt(); }
@@ -1291,6 +1377,14 @@ function drawCourtStatic(ctx,vw,K){
 }
 function drawShot(ctx,vw,K,sc,tau){
   const still=tau===Infinity, T=sc.t, n=T.length, sim=sc.sim;
+  // target, the opponent's route to you, and the other players
+  ctx.fillStyle=K.good; ctx.globalAlpha=0.22; ctx.beginPath(); if(polyTo(ctx,vw,ring3([sc.target[0],sc.target[1],0.006],0.7,32))) ctx.fill();
+  ctx.globalAlpha=1; ctx.strokeStyle=K.good; ctx.lineWidth=2; ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+  if(sc.segs.length){ ctx.strokeStyle=K.dark?'#F0A39B':'#A6463F'; ctx.globalAlpha=0.55; ctx.setLineDash([4,5]); ctx.lineWidth=1.3; ctx.beginPath();
+    for(const g of sc.segs){ let prev=g.a; for(let k=1;k<=20;k++){ const q=ballistic(g.a,g.b,g.T,g.T*k/20); segTo(ctx,vw,prev,q); prev=q; } }
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; }
+  { const prims=[]; for(const o of sc.others) pushFigure(prims,ctx,vw,K,o.J,o.role); prims.sort((a,b)=>b.z-a.z).forEach(p=>p.d()); }
+  tag(ctx,vw,K,[sc.target[0],sc.target[1]-0.95,0],'Aim here',K.good);
   // racket pose at time tau
   let i=sc.pk, f=0;
   if(!still){ i=0; while(i<n-2&&T[i+1]<=tau) i++; f=clamp((tau-T[i])/((T[i+1]-T[i])||1),0,1); }
@@ -1300,7 +1394,10 @@ function drawShot(ctx,vw,K,sc,tau){
   const tb=still?Infinity:tau-sc.tc, P=sim.pts;
   let k=0; while(k<P.length-1&&P[k+1][0]<=tb) k++;
   let ball=null, trail=[];
-  if(tb<0){
+  if(tb<0&&sc.segs.length){ // the opponent's shot coming to you
+    const u=sc.Tin+tb;
+    if(u<0) ball=sc.segs[0].a; else for(const g of sc.segs) if(u<=g.t0+g.T){ ball=ballistic(g.a,g.b,g.T,u-g.t0); break; }
+  }else if(tb<0){
     const s=1+tb/sc.inT;
     if(s>=0){ const q=lerp3(sc.inc.from,sc.C,s); q[2]+=sc.inc.arc*4*s*(1-s); ball=q; }
   }else{
@@ -1314,7 +1411,7 @@ function drawShot(ctx,vw,K,sc,tau){
     ctx.fillStyle=okc; ctx.globalAlpha=0.35; ctx.beginPath(); if(polyTo(ctx,vw,ring3([sim.land[0],sim.land[1],0.005],0.3,28))) ctx.fill();
     ctx.globalAlpha=1; ctx.strokeStyle=okc; ctx.lineWidth=2.5; ctx.stroke();
     if(camZ(vw,sim.land)>NEAR){
-      const q=vw.proj([sim.land[0]+0.45,sim.land[1],0]), txt=sim.land[1]>0?`${sim.land[1].toFixed(1)} m`:'short';
+      const q=vw.proj([sim.land[0]+0.45,sim.land[1],0]), txt=sim.land[1]<=0?'short':sc.tdist==null?`${sim.land[1].toFixed(1)} m`:sc.tdist<1?'on target':`${sc.tdist.toFixed(1)} m off target`;
       ctx.font='600 12px Inter, system-ui, sans-serif'; const tw=ctx.measureText(txt).width;
       ctx.fillStyle=K.surface; ctx.globalAlpha=0.9; ctx.fillRect(q.x-3,q.y-9,tw+6,18); ctx.globalAlpha=1;
       ctx.fillStyle=K.fg; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(txt,q.x,q.y);
@@ -1783,7 +1880,7 @@ const SIT={
     when:'The ball bounces at the back of your court on your forehand side, at about waist height, and you have time to set up. Against opponents at the back, drive it deep. Against opponents at the net, keep it low.',
     aim:'Deep through the middle, or low at the net players’ feet. Keep a safe margin over the net.'},
   backhand:{me:[-2.5,-7.5],partner:[2.5,-7.5],opp:[[2.3,2.8],[-2.3,2.8]],hit:0,
-    inc:[[2,2.8,1.1],[[-2.3,-5.2,0],0.95],['C',0.5]], out:[[[0.2,3.2,0],0.8],[[0.3,4.6,0.35],0.3]],
+    inc:[[2,2.8,1.1],[[-2.3,-5.2,0],0.95],['C',0.5]], out:[[[0.2,6,0],0.95],[[0.3,7.4,0.35],0.3]],
     when:'The ball comes to your backhand side at the back and there is no time to move round it for a forehand. From the back it is mainly a control shot.',
     aim:'Low through the middle or cross-court at the net players’ feet, so they have to volley upwards. If you are under pressure, lob instead.'},
   volley:{me:[2.5,-3],partner:[-2.5,-3],opp:[[2.5,8],[-2.5,7.5]],hit:1,
@@ -1811,7 +1908,7 @@ const SIT={
     when:'You are at the net and the opponents lob you, but the lob is too good to smash for a winner. The bandeja lets you keep your place at the net instead of running back.',
     aim:'Deep to the back corner or the side glass, with slice so the ball stays low after the bounce. Control, not power.'},
   vibora:{me:[2.4,-4],partner:[-2.5,-3],opp:[[-2.4,6.4],[2.4,6.6]],hit:0,
-    inc:[[-2.1,6.4,0.8],['C',1.8]], out:[[[4.2,6.8,0],0.85],[[4.9,8.2,0.3],0.25]],
+    inc:[[-2.1,6.4,0.8],['C',1.8]], out:[[[3.8,6.6,0],0.85],[[4.9,8.2,0.3],0.25]],
     when:'A lob comes to your forehand side while you are at the net, a little lower or shorter than one you would play a bandeja from, and you want to put on more pressure.',
     aim:'Towards the side glass near the back corner, so the ball comes off it low and fast.'},
   smash:{me:[2.5,-2.3],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
@@ -1819,11 +1916,11 @@ const SIT={
     when:'The lob is short or not very high and you can get under it comfortably, close to the net. Use the smash to finish the point.',
     aim:'Hard and down into the court so it bounces high off the back glass, or at the opponents’ feet.'},
   bajada:{me:[2.6,-7.6],partner:[-2.5,-7],opp:[[-2.3,2.4],[2.3,2.6]],hit:0,
-    inc:[[-2,2.4,1.2],[[2.9,-8.6,0],1.6],[[3,-10,2.3],0.5],['C',0.55]], out:[[[0.2,3.4,0],0.8],[[0,4.8,0.3],0.3]],
+    inc:[[-2,2.4,1.2],[[2.9,-8.6,0],1.6],[[3,-10,2.3],0.5],['C',0.55]], out:[[[0.2,5.4,0],0.9],[[0,6.8,0.3],0.3]],
     when:'A high ball has bounced and come off your back glass high enough to hit above shoulder height. Instead of defending with a lob, attack it on the way down.',
     aim:'Low and fast through the middle or at the net players’ feet, then move forward to take the net.'},
   ret:{me:[2.5,-8.3],partner:[-2.5,-6.5],opp:[[-2.5,7.4],[2.5,2.8]],hit:0,
-    inc:[[-2.2,7.4,0.6],[[2,-5.2,0],1.0],['C',0.45]], out:[[[-1.8,4.5,0],0.85],[[-2,6,0.3],0.3]],
+    inc:[[-2.2,7.4,0.6],[[2,-5.2,0],1.0],['C',0.45]], out:[[[-1.8,5.8,0],0.95],[[-2,7.2,0.3],0.3]],
     when:'Every time the opponents serve to you. Stand a metre or two in front of your back glass and let the serve bounce, or play it after it comes off the glass.',
     aim:'Low and cross-court at the server’s feet as they run in, or a lob over the net player. Avoid giving the net player an easy volley.'},
   drop:{me:[2.4,-2.2],partner:[-2.4,-2.6],opp:[[2.4,8.4],[-2.4,8.6]],hit:1,
@@ -1835,11 +1932,11 @@ const SIT={
     when:'The ball lands right at your feet, usually when you are moving forward to the net and get caught in the middle of the court.',
     aim:'Back deep and low through the middle. Do not go for a winner: get the ball back and keep moving forward.'},
   fwall:{me:[2.6,-7.6],partner:[-2.5,-7.6],opp:[[2.3,2.6],[-2.3,2.6]],hit:1,
-    inc:[[-2,2.6,1.1],[[2.8,-8.4,0],0.85],[[2.9,-10,1.3],0.25],['C',0.6]], out:[[[0.3,3.2,0],0.85],[[0.3,4.5,0.3],0.3]],
+    inc:[[-2,2.6,1.1],[[2.8,-8.4,0],0.85],[[2.9,-10,1.3],0.25],['C',0.6]], out:[[[0.3,4.2,0],0.9],[[0.3,5.6,0.3],0.3]],
     when:'The ball has bounced deep on your forehand side and will come off your back glass. One of the most common shots in padel: let it come off the glass instead of rushing it.',
     aim:'Against opponents at the net, a lob over them or a low ball through the middle at their feet.'},
   bwall:{me:[-2.6,-7.6],partner:[2.5,-7.6],opp:[[2.3,2.6],[-2.3,2.6]],hit:0,
-    inc:[[2,2.6,1.1],[[-2.8,-8.4,0],0.85],[[-2.9,-10,1.3],0.25],['C',0.6]], out:[[[0,3.2,0],0.85],[[0,4.5,0.3],0.3]],
+    inc:[[2,2.6,1.1],[[-2.8,-8.4,0],0.85],[[-2.9,-10,1.3],0.25],['C',0.6]], out:[[[0,4.2,0],0.9],[[0,5.6,0.3],0.3]],
     when:'The ball has bounced deep on your backhand side and will come off your back glass.',
     aim:'A lob over the net players, or low through the middle at their feet.'},
   dwall:{me:[3,-7.8],partner:[-2.5,-7.5],opp:[[2.3,2.6],[-2.3,2.6]],hit:1,
@@ -1847,11 +1944,11 @@ const SIT={
     when:'The ball goes into your back corner and comes off two glasses, the back glass then the side glass (or the other way round).',
     aim:'Usually a lob, high and deep, to push the opponents off the net while you recover your position.'},
   x3:{me:[2.5,-2.2],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
-    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[0.5,3.4,0],0.32],[[0.3,10,4.6],0.75],[[0.2,11.3,3.9],0.25]],
+    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[2.3,1.8,0],0.25],[[2.2,10,4.6],0.8],[[2.2,11.3,3.9],0.25]],
     when:'You are close to the net and the lob is short enough to hit hard and flat from above your head. Only go for it when you are sure, because a failed x3 sits up for the opponents.',
     aim:'Steeply down into the court around the service line, so the bounce is high enough to leave the court over the back wall.'},
-  x4:{me:[0.8,-2.4],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
-    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[3,2.4,0],0.3],[[5,5.2,3.8],0.45],[[5.7,6.2,3.4],0.2]],
+  x4:{me:[0.2,-2.4],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
+    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[2.2,1.5,0],0.28],[[5,6.2,3.8],0.55],[[5.7,7.2,3.4],0.2]],
     when:'A short lob near the middle of the court, close to the net. You smash it hard with an angle so the ball leaves the court over the side wall.',
     aim:'Down and angled towards the side wall, bouncing between the net and the service line.'},
   rulo:{me:[2.5,-3.2],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
@@ -1863,7 +1960,7 @@ const SIT={
     when:'A high ball comes to your forehand side at the net and there is no time to turn sideways for a bandeja. The gancho is a quick hooking shot from beside your head.',
     aim:'Into the middle or at the opponents’ feet, fast and low.'},
   contra:{me:[2.4,-8],partner:[-2.5,-6.5],opp:[[2.3,2.6],[-2.3,2.6]],hit:1,aimAt:1,
-    inc:[[-2,2.6,1.1],[[2.6,-6.6,0],0.85],['C',0.5]], out:[[[2.6,-10,2.6],0.25],[[2,6.5,0],2.0],[[2,8,1],0.3]],
+    inc:[[-2,2.6,1.1],[[2.6,-6.6,0],0.85],['C',0.5]], out:[[[2.6,-10,2.6],0.25],[[2,5,0],1.8],[[2,6.5,1],0.3]],
     when:'A last resort: the ball has passed you and you cannot let it come off the glass or reach it any other way, so you hit it into your own back glass and it rebounds over the net.',
     aim:'Up into your own back glass, hard and high enough that it carries over the net, ideally as a lob over the net players.'}
 };
@@ -2043,13 +2140,13 @@ const fsCourtOrbit=makeOrbit($('fsCourt'),{yaw:0.38,pitch:0.3,dist:11.5,target:[
 function drawFS(){
   if(!FS.open) return;
   const r=curRes();
-  $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.result?' · '+r.result:''}`:'';
+  $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.result?' · '+r.result:''}`
+    :S.running?`Waiting for your first ${SHOTS[S.shot].label.toLowerCase()}…`:'No swings yet. Press Start session, or tap Demo swing.';
   $('fsPrev').disabled=S.cur<=0; $('fsNext').disabled=S.cur>=S.hist.length-1;
   drawTrace($('fsTrace'),true); drawPath3d($('fsPath'),fsPathOrbit,false);
   if(!S.anim) renderCourt($('fsCourt'),fsCourtOrbit,Infinity);
 }
 function openFS(){
-  if(!curRes()) return;
   FS.opener=document.activeElement; FS.open=true; $('fs').hidden=false; document.body.classList.add('fs-open');
   try{ const el=$('fs'); if(el.requestFullscreen&&!document.fullscreenElement) el.requestFullscreen().then(()=>{ FS.native=true; }).catch(()=>{}); }catch(e){} // hides the browser bars where allowed
   fitPathCam(fsPathOrbit);
@@ -2064,6 +2161,11 @@ function closeFS(){
   if(FS.opener&&FS.opener.isConnected) FS.opener.focus();
 }
 $('fsOpen').addEventListener('click',openFS);
+$('aimBtn').addEventListener('click',setNetDirection);
+$('aimTxt').textContent=AIM_HINT;
+$('fsTop').addEventListener('click',()=>{ primeSpeech(); openFS(); });
+$('fsDemo').addEventListener('click',startDemo);
+$('fsAim').addEventListener('click',setNetDirection);
 $('result').addEventListener('click',e=>{ if(e.target.closest('[data-fs]')) openFS(); });
 $('fsClose').addEventListener('click',closeFS);
 $('fsPlay').addEventListener('click',play);
@@ -2148,7 +2250,7 @@ window.addEventListener('resize',()=>{ clearTimeout(window._rz); window._rz=setT
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll); }catch(e){}
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.running) wake(true); });
 
-loadPrefs();
+loadPrefs(); applyPos();
 buildShots(); placeTick();
 $('sens').value=S.sens; $('sensVal').textContent=`${S.sens.toFixed(1)}×`;
 for(const x of $('spd').children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
