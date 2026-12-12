@@ -122,6 +122,9 @@ input[type=range]{width:100%;accent-color:var(--court)}
 #matchTxt{margin:12px 0 8px}
 button:disabled{opacity:.45;cursor:default}
 .ok{color:var(--good)} .no{color:var(--bad)}
+.when{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.when p{margin:0;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.when b{display:block;font-family:var(--display);font-size:14px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .phases{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .phases button{width:100%;text-align:left;display:grid;grid-template-columns:1.6rem 1fr;gap:10px;align-items:start;padding:10px 12px;min-height:48px}
 .phases .n{font-family:var(--display);font-weight:700;font-size:20px;line-height:1.2;color:var(--muted)}
@@ -131,6 +134,10 @@ button:disabled{opacity:.45;cursor:default}
 .phases button[aria-current="step"] .n{color:var(--court)}
 #shotTxt b{font-family:var(--display);font-size:22px;font-weight:700;margin-right:2px}
 .cap{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.shotgrp{margin-top:12px}
+.shotgrp .glab{display:block;font-size:13px;color:var(--muted)}
+.shotgrp .chips{margin-top:6px}
+#view3dCard .hd{margin-bottom:4px}
 .unit{display:flex;align-items:center;gap:8px}
 .unit input{font:inherit;width:110px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;font-variant-numeric:tabular-nums}
 .unit span{color:var(--muted)}
@@ -167,34 +174,24 @@ button:disabled{opacity:.45;cursor:default}
 
   <section>
     <h2>Shot</h2>
-    <div id="shots" class="chips" role="group" aria-label="Shot type"></div>
+    <div id="shots" role="group" aria-label="Shot type"></div>
   </section>
 
   <section class="card" id="techCard">
     <div class="hd"><h2 id="techTitle">How to hit it</h2><button id="techPlay" type="button">Pause</button></div>
-    <canvas id="tech3d" aria-label="3D player showing the move for the selected shot. The steps are listed below."></canvas>
+    <div class="chips" id="techView" role="group" aria-label="View">
+      <button class="chip" type="button" data-v="court" aria-pressed="true">On court</button>
+      <button class="chip" type="button" data-v="move" aria-pressed="false">The move</button>
+    </div>
+    <canvas id="tech3d" aria-label="3D view of the selected shot: on court it shows where you and the opponents are, where the ball comes from and where to aim. The text and steps below describe it."></canvas>
+    <p id="techCap" class="small" style="margin:8px 0 0;min-height:1.4em"></p>
     <div class="chips" id="techSpd" role="group" aria-label="Animation speed">
       <button class="chip" type="button" data-s="0.3" aria-pressed="true">Slow motion</button>
       <button class="chip" type="button" data-s="1" aria-pressed="false">Real speed</button>
     </div>
+    <div id="techWhen" class="when"></div>
     <ol class="phases" id="techPhases"></ol>
-    <p class="small" style="margin:12px 0 0">The coloured line is the path of the racket head: blue where it moves slowly, orange where it is fastest. The fastest part should be at contact. Tap a step to pause on it. Drag to rotate, pinch to zoom. The player is drawn to your height and mirrored if you are left-handed.</p>
-  </section>
-
-  <section class="card">
-    <label class="sw" for="axisMode"><input id="axisMode" type="checkbox"><span><b>3-axis view</b><br><small>Try it: see x, y and z movement and phone tilt.</small></span></label>
-    <div id="axisLive" hidden>
-      <canvas id="live3" aria-label="Live x, y and z acceleration"></canvas>
-      <div class="legend"><span class="lx">x across screen</span><span class="ly">y along phone</span><span class="lz">z out of screen</span></div>
-      <div class="row" style="margin-top:12px;align-items:center">
-        <button id="neutralBtn" type="button">Set ready position</button>
-        <span id="neutralTxt" class="small">Optional. Tilt is then shown relative to your ready stance.</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="card">
-    <label class="sw" for="pathMode"><input id="pathMode" type="checkbox"><span><b>3D path and target</b><br><small>Try it: see your swing path in a target tunnel, then replay it on a court and see where the ball lands.</small></span></label>
+    <p class="small" style="margin:12px 0 0">On court: you are in blue, your partner is faded, the opponents are in red. The red dashed line is how the ball comes to you, the yellow dashed line is your shot, and the green circle is where to aim. The move: the coloured line is the path of the racket head: blue where it moves slowly, orange where it is fastest. The fastest part should be at contact. Tap a step to pause on it. Drag to rotate, pinch to zoom. The player is drawn to your height and mirrored if you are left-handed.</p>
   </section>
 
   <section class="card" aria-live="polite">
@@ -207,19 +204,7 @@ button:disabled{opacity:.45;cursor:default}
     <p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>
   </section>
 
-  <section class="card" id="view3dCard" hidden>
-    <div class="hd"><h2>3D swing path</h2><button id="setTarget" type="button">Set as target</button></div>
-    <canvas id="view3d" aria-label="3D swing path with target tunnel"></canvas>
-    <div class="ramp" aria-hidden="true"></div>
-    <div class="ramplab"><span>0 m/s</span><span id="rampMax">8 m/s</span></div>
-    <p id="matchTxt" class="small"></p>
-    <label for="tw" class="small">Tunnel width: <span id="twVal">20 cm</span></label>
-    <input id="tw" type="range" min="8" max="40" step="2" value="20">
-    <div class="row" style="margin-top:12px"><button id="resetView" type="button">Reset view</button><button id="clearTarget" type="button">Clear target</button></div>
-    <p class="small" style="margin:12px 0 0">Tunnel and swing use the same speed colours. The path is estimated from the sensors and drifts, so use it to compare swings, not to measure distance. Drag to rotate, pinch to zoom.</p>
-  </section>
-
-  <section class="card" id="courtCard" hidden>
+  <section class="card" id="courtCard">
     <div class="hd"><h2>Court replay</h2><button id="playBtn" type="button">Replay</button></div>
     <canvas id="court3d" aria-label="Padel court with net, racket and ball"></canvas>
     <p id="shotTxt" style="margin:12px 0 0"></p>
@@ -231,7 +216,7 @@ button:disabled{opacity:.45;cursor:default}
     <div class="field"><label for="cDist" class="small">Distance from the net: <b id="cDistVal"></b></label><input id="cDist" type="range" min="1" max="9" step="0.5" value="4"></div>
     <div class="field"><label for="cH" class="small">Contact height: <b id="cHVal"></b></label><input id="cH" type="range" min="0.3" max="3" step="0.1" value="0.9"></div>
     <div class="field"><label for="cP" class="small">Ball power: <b id="cPVal"></b></label><input id="cP" type="range" min="60" max="140" step="5" value="100"></div>
-    <p class="small" style="margin:12px 0 0">The prediction assumes you hit straight down the court from the distance and height above. Ball speed is estimated from your hand speed and wrist rotation, and the racket points the way the top of the phone points. A typical amount of spin is assumed for each shot. Left-right aim is not predicted. Contact heights start from your height in Player, and you can change them for each shot. Adjust Ball power until the landing spots match what you see on a real court. Net height is 88 cm in the middle, and the court is 10 m wide and 20 m long.</p>
+    <p class="small" style="margin:12px 0 0">The prediction assumes you hit straight down the court from the distance and height above. Ball speed is estimated from your hand speed and wrist rotation, and the racket points the way the top of the phone points. A typical amount of spin is assumed for each shot. Left-right aim is not predicted, except that the smash x4 is aimed at the side wall. Contact heights start from your height in Player, and you can change them for each shot. Adjust Ball power until the landing spots match what you see on a real court. Net height is 88 cm in the middle, and the court is 10 m wide and 20 m long.</p>
   </section>
 
   <section>
@@ -239,6 +224,21 @@ button:disabled{opacity:.45;cursor:default}
     <div class="stats" id="stats"></div>
     <ul class="hist" id="hist"></ul>
   </section>
+
+  <details id="pathDetails">
+    <summary>3D swing path and target</summary>
+    <div id="view3dCard">
+    <div class="hd"><span class="small">Your hand path in 3D, compared with a saved target swing.</span><button id="setTarget" type="button">Set as target</button></div>
+    <canvas id="view3d" aria-label="3D swing path with target tunnel"></canvas>
+    <div class="ramp" aria-hidden="true"></div>
+    <div class="ramplab"><span>0 m/s</span><span id="rampMax">8 m/s</span></div>
+    <p id="matchTxt" class="small"></p>
+    <label for="tw" class="small">Tunnel width: <span id="twVal">20 cm</span></label>
+    <input id="tw" type="range" min="8" max="40" step="2" value="20">
+    <div class="row" style="margin-top:12px"><button id="resetView" type="button">Reset view</button><button id="clearTarget" type="button">Clear target</button></div>
+    <p class="small" style="margin:12px 0 0">Tunnel and swing use the same speed colours. The path is estimated from the sensors and drifts, so use it to compare swings, not to measure distance. Drag to rotate, pinch to zoom.</p>
+    </div>
+  </details>
 
   <details>
     <summary>Settings</summary>
@@ -293,7 +293,40 @@ const SHOTS = {
     high:['Very fast. Check you keep control at contact.','Control the speed']}},
   bajada:{label:'Bajada', speed:[700,1500], dur:[220,500], tips:{
     low:['Move into the ball and drive through it with more speed.','More speed'],
-    high:['Too much power. Keep the bajada controlled and aim low.','Ease off a little']}}
+    high:['Too much power. Keep the bajada controlled and aim low.','Ease off a little']}},
+  ret:{label:'Return of serve', speed:[500,1200], dur:[220,500], tips:{
+    low:['Swing through the return with a little more speed.','More speed'],
+    high:['Too big for a return. Keep it compact and aim low.','Shorter swing']}},
+  drop:{label:'Drop shot', speed:[200,550], dur:[150,380], tips:{
+    low:['A touch more so the ball clears the net.','A bit more'],
+    high:['Too firm for a drop shot. Soften your hands and cushion the ball.','Softer hands']}},
+  half:{label:'Half volley', speed:[300,800], dur:[150,380], tips:{
+    low:['Push through the ball a little more after the bounce.','A bit more'],
+    high:['Too much swing for a half volley. Keep it short and stay low.','Shorter swing']}},
+  fwall:{label:'Forehand off the glass', speed:[600,1300], dur:[250,550], tips:{
+    low:['Step into the ball as it comes off the glass and swing through.','More speed'],
+    high:['Heavy off the glass. Stay controlled.','Ease off a little']}},
+  bwall:{label:'Backhand off the glass', speed:[550,1200], dur:[250,550], tips:{
+    low:['Step into the ball as it comes off the glass and swing through.','More speed'],
+    high:['Heavy off the glass. Stay balanced and controlled.','Ease off a little']}},
+  dwall:{label:'Double glass', speed:[500,1200], dur:[250,550], tips:{
+    low:['Lift the ball more so it gets over the net players.','Lift it more'],
+    high:['Too much speed out of the corner. Lift it rather than hit it.','Slow it down']}},
+  x3:{label:'Smash x3', speed:[1300,2200], dur:[180,420], tips:{
+    low:['Not enough power for a por tres. Reach full stretch and hit as fast as you can.','More power'],
+    high:['Huge speed. Make sure you still hit it flat and down.','Stay in control']}},
+  x4:{label:'Smash x4', speed:[1200,2100], dur:[180,420], tips:{
+    low:['Not enough power for a por cuatro. Hit harder with the angle.','More power'],
+    high:['Huge speed. Keep the angle towards the side wall.','Stay in control']}},
+  rulo:{label:'Rulo', speed:[1100,2000], dur:[200,450], tips:{
+    low:['Accelerate more and brush up the back of the ball.','More speed'],
+    high:['Very fast. Keep the brushing topspin action.','Control the speed']}},
+  gancho:{label:'Gancho', speed:[800,1600], dur:[200,450], tips:{
+    low:['Whip the racket round faster beside your head.','More speed'],
+    high:['Very fast for a gancho. Keep it controlled.','Ease off a little']}},
+  contra:{label:'Contrapared', speed:[800,1600], dur:[200,450], tips:{
+    low:['Hit harder and higher into the glass so the ball carries over the net.','Hit it harder'],
+    high:['Plenty of speed. Aim higher on the glass for control.','Control it']}}
 };
 const BASE = {start:300, end:150, minPeak:450};
 
@@ -448,14 +481,27 @@ const SHOT_PHYS={
   bandeja: {spin:-1500, spinTxt:'heavy slice',               incoming:5,  elev:5,   d:5.5, h:2.1, side:-0.6, top:[0.5,0.1,0.85]},
   vibora:  {spin:-1800, spinTxt:'heavy slice and sidespin',  incoming:5,  elev:0,   d:5,   h:1.9, side:-0.6, top:[0.7,0.1,0.7]},
   smash:   {spin:300,   spinTxt:'almost no spin',            incoming:4,  elev:-12, d:4,   h:2.6, side:-0.4, top:[0,0.2,1]},
-  bajada:  {spin:-500,  spinTxt:'a little slice',            incoming:5,  elev:9,   d:8.5, h:1.3, side:-1,   top:[1,0,0.3]}
+  bajada:  {spin:-500,  spinTxt:'a little slice',            incoming:5,  elev:9,   d:8.5, h:1.3, side:-1,   top:[1,0,0.3]},
+  ret:     {spin:-500,  spinTxt:'a little slice',            incoming:12, elev:9,   d:8.5, h:0.8, side:-1,   top:[1,0,0]},
+  drop:    {spin:-1500, spinTxt:'heavy backspin',            incoming:2,  elev:18,  d:2.5, h:1.0, side:-1,   top:[0.8,0,0.6], k:0.8},
+  half:    {spin:300,   spinTxt:'a little topspin',          incoming:9,  elev:24,  d:5,   h:0.3, side:-1,   top:[1,0,-0.3]},
+  fwall:   {spin:600,   spinTxt:'light topspin',             incoming:4,  elev:12,  d:8.3, h:0.8, side:-1,   top:[1,0,0.1]},
+  bwall:   {spin:-700,  spinTxt:'slice',                     incoming:4,  elev:12,  d:8.3, h:0.8, side:1,    top:[-1,0,0.1]},
+  dwall:   {spin:-300,  spinTxt:'a little slice',            incoming:3,  elev:26,  d:8.5, h:0.8, side:-1,   top:[1,0,0]},
+  x3:      {spin:200,   spinTxt:'almost no spin',            incoming:4,  elev:-32, d:2,   h:2.4, side:-0.4, top:[0,0.2,1]},
+  x4:      {spin:200,   spinTxt:'almost no spin',            incoming:4,  elev:-31, d:2,   h:2.4, side:-0.4, top:[0.2,0.2,1], cx:0.5, az:26},
+  rulo:    {spin:2500,  spinTxt:'heavy topspin',             incoming:4,  elev:-8,  d:4,   h:2.3, side:-0.4, top:[0.2,0.1,1]},
+  gancho:  {spin:300,   spinTxt:'a little topspin',          incoming:5,  elev:-7,  d:3.5, h:1.9, side:-1,   top:[0.6,0,0.8]},
+  contra:  {spin:-300,  spinTxt:'a little slice',            incoming:4,  elev:40,  d:9,   h:0.8, side:-1,   top:[1,0,0.3], backward:true}
 };
 function netHeight(x){ return COURT.netMid+(COURT.netPost-COURT.netMid)*Math.min(1,Math.abs(x)/COURT.halfWid); }
 /* Player: height H in metres, hs = +1 right-handed, -1 left-handed. */
 const DEFAULT_PLAYER={H:1.75,hs:1};
 // contact height = a × height + b: ground strokes about hip height, volleys chest height, overheads at full reach plus the racket
 const CONTACT_FROM_HEIGHT={forehand:[0.5,0], backhand:[0.5,0], volley:[0.62,0], bvolley:[0.62,0], lob:[0.46,0], chiquita:[0.42,0],
-  serve:[0.33,0], bandeja:[1.05,0.2], vibora:[0.95,0.2], smash:[1.22,0.22], bajada:[0.72,0]};
+  serve:[0.33,0], bandeja:[1.05,0.2], vibora:[0.95,0.2], smash:[1.22,0.22], bajada:[0.72,0],
+  ret:[0.45,0], drop:[0.6,0], half:[0.18,0], fwall:[0.48,0], bwall:[0.48,0], dwall:[0.46,0],
+  x3:[1.22,0.22], x4:[1.22,0.22], rulo:[1.2,0.2], gancho:[1.0,0.15], contra:[0.45,0]};
 function contactHeights(H){
   const o={}; for(const k in CONTACT_FROM_HEIGHT){ const [a,b]=CONTACT_FROM_HEIGHT[k]; o[k]=clamp(Math.round((a*H+b)*10)/10,0.3,3); }
   return o;
@@ -478,21 +524,22 @@ function estimateLaunch(r,pl){
     }
   }
   const head=hand+w*HEAD_R;
-  return {speed:1.2*head+0.3*ph.incoming, elev, heading, spin:ph.spin, hand, head, fromSensors};
+  return {speed:(1.2*head+0.3*ph.incoming)*(ph.k||1), elev, heading, spin:ph.spin, hand, head, fromSensors}; // k: soft touch shots such as the drop shot absorb pace
 }
 
 /* Ball flight with gravity, drag and spin lift, a bounce on the floor and a rebound off the back glass. */
 function simulateBall(L,o){
-  const v0=L.speed*o.power, e=L.elev*Math.PI/180, x=o.x;
-  let p=[x,-o.dist,o.h], v=[0,v0*Math.cos(e),v0*Math.sin(e)], w=L.spin*Math.PI/30;
-  const out={pts:[[0,p[0],p[1],p[2]]], v0, outcome:null, land:null, landT:null, netZ:null, wallZ:null, glassZ:null, bounce2:null, overWall:false, apex:p[2]};
+  // o: dist, h, power, x; az = aim to the side in degrees (+x); backward = hit into your own back glass first
+  const v0=L.speed*o.power, e=L.elev*Math.PI/180, az=(o.az||0)*Math.PI/180, dir=o.backward?-1:1;
+  let p=[o.x,-o.dist,o.h], v=[v0*Math.cos(e)*Math.sin(az),dir*v0*Math.cos(e)*Math.cos(az),v0*Math.sin(e)], w=L.spin*Math.PI/30;
+  const out={pts:[[0,p[0],p[1],p[2]]], v0, outcome:null, land:null, landT:null, netZ:null, netX:null, wallZ:null, glassZ:null, sideZ:null, ownGlassZ:null, bounce2:null, overWall:false, overSide:false, apex:p[2]};
   const rec=(t,q)=>out.pts.push([t,q[0],q[1],q[2]]);
   const acc=vv=>{
     const s=Math.hypot(vv[0],vv[1],vv[2])||1e-6, kd=KAIR*CD*s;
     const a=[-kd*vv[0],-kd*vv[1],-GRAV-kd*vv[2]];
     if(w){
       const S=BALL_R*Math.abs(w)/s, CL=S/(2*S+1), m=KAIR*CL*s*s;
-      const d=V.norm(V.cross([w>0?-1:1,0,0],vv)); // topspin pushes the ball down, backspin holds it up
+      const d=V.norm(V.cross([(w>0?-1:1)*(vv[1]<0?-1:1),0,0],vv)); // topspin pushes the ball down, backspin holds it up
       a[0]+=d[0]*m; a[1]+=d[1]*m; a[2]+=d[2]*m;
     }
     return a;
@@ -503,11 +550,17 @@ function simulateBall(L,o){
     const np=[p[0]+vm[0]*dt,p[1]+vm[1]*dt,p[2]+vm[2]*dt], nv=[v[0]+a2[0]*dt,v[1]+a2[1]*dt,v[2]+a2[2]*dt];
     const cut=f=>[p[0]+(np[0]-p[0])*f,p[1]+(np[1]-p[1])*f,p[2]+(np[2]-p[2])*f];
     if(phase==='air' && p[1]<0 && np[1]>=0){
-      const f=-p[1]/(np[1]-p[1]), q=cut(f); out.netZ=q[2];
-      if(q[2]<netHeight(x)+BALL_R){
+      const f=-p[1]/(np[1]-p[1]), q=cut(f); out.netZ=q[2]; out.netX=q[0];
+      if(q[2]<netHeight(q[0])+BALL_R){
         out.outcome='net'; t+=f*dt; q[1]=-BALL_R; rec(t,q);
         p=q; v=[0,-0.4,Math.min(0,nv[2])*0.2]; w=0; phase='dead'; continue;
       }
+    }
+    if(phase==='air' && nv[1]<0 && np[1]<=-COURT.halfLen){ // contrapared: off your own back glass
+      const f=(-COURT.halfLen-p[1])/(np[1]-p[1]), q=cut(f), tw=t+f*dt;
+      if(q[2]>=COURT.wall){ out.outcome='ownover'; phase='gone'; endAt=tw+0.4; p=np; v=nv; t+=dt; rec(t,p); continue; }
+      rec(tw,q); out.ownGlassZ=q[2];
+      p=[q[0],-COURT.halfLen+0.001,q[2]]; v=[nv[0],-nv[1]*0.6,nv[2]*0.85]; w=0; t=tw; continue;
     }
     if(np[2]<=BALL_R && nv[2]<0){
       const f=(p[2]-BALL_R)/((p[2]-np[2])||1e-9), q=cut(f), tg=t+f*dt; q[2]=BALL_R; rec(tg,q);
@@ -520,6 +573,13 @@ function simulateBall(L,o){
       }
       if(phase==='bounced') out.bounce2=q;
       break;
+    }
+    if((phase==='air'||phase==='bounced') && Math.abs(np[0])>=COURT.halfWid){ // side walls
+      const sx=Math.sign(np[0]), f=(sx*COURT.halfWid-p[0])/(np[0]-p[0]), q=cut(f), tw=t+f*dt;
+      if(phase==='air'){ out.outcome='side'; out.sideZ=q[2]; rec(tw,q); p=[sx*(COURT.halfWid-0.001),q[1],q[2]]; v=[-nv[0]*0.5,nv[1]*0.8,nv[2]]; w=0; phase='rebound'; t=tw; continue; }
+      const top=Math.abs(q[1])>=8?COURT.wall:3;
+      if(q[2]>=top){ out.overSide=true; phase='gone'; endAt=tw+0.4; p=np; v=nv; t+=dt; rec(t,p); continue; }
+      rec(tw,q); out.sideZ=q[2]; p=[sx*(COURT.halfWid-0.001),q[1],q[2]]; v=[-nv[0]*0.55,nv[1]*0.85,nv[2]*0.85]; t=tw; continue;
     }
     if(np[1]>=COURT.halfLen && (phase==='air'||phase==='bounced')){
       const f=(COURT.halfLen-p[1])/(np[1]-p[1]), q=cut(f), tw=t+f*dt;
@@ -552,7 +612,18 @@ const DEMO_GEO={
   bandeja: {e1:[0.5,0.1,0.85], e2:[0,1,0.25],  up:0,    open:0.14},
   vibora:  {e1:[0.7,0.1,0.7],  e2:[0,1,0.05],  up:0,    open:0.05},
   smash:   {e1:[0,0.22,1],     e2:[0,1,-0.22], up:0,    open:0},
-  bajada:  {e1:[1,0,0.3],      e2:[0,1,0.13],  up:0.2,  open:0.10}
+  bajada:  {e1:[1,0,0.3],      e2:[0,1,0.13],  up:0.2,  open:0.10},
+  ret:     {e1:[1,0,0],        e2:[0,1,0.12],  up:0.15, open:0.15},
+  drop:    {e1:[0.8,0,0.6],    e2:[0,1,0.36],  up:0.3,  open:0.58},
+  half:    {e1:[1,0,-0.3],     e2:[0,1,0.40],  up:-0.1, open:0.35},
+  fwall:   {e1:[1,0,0],        e2:[0,1,0.22],  up:0.2,  open:0.16},
+  bwall:   {e1:[-1,0,0],       e2:[0,1,0.22],  up:0.2,  open:0.18},
+  dwall:   {e1:[1,0,0],        e2:[0,1,0.30],  up:0.1,  open:0.25},
+  x3:      {e1:[0,0.62,1],     e2:[0,1,-0.62], up:0,    open:0},
+  x4:      {e1:[0,0.55,1],     e2:[0,1,-0.55], up:0,    open:0},
+  rulo:    {e1:[0.2,0.1,1],    e2:[0,1,-0.10], up:0,    open:0.05},
+  gancho:  {e1:[0.8,0,0.6],    e2:[0,1,-0.08], up:0.1,  open:-0.02},
+  contra:  {e1:[1,0,0],        e2:[0,1,0.60],  up:0.1,  open:0.40}
 };
 function makeDemo(shotKey,now,pl){
   const hs=(pl||DEFAULT_PLAYER).hs, H=(pl||DEFAULT_PLAYER).H, mir=a=>[a[0]*hs,a[1],a[2]];
@@ -612,11 +683,6 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('en-GB');
 const PREF_KEY='padelSwingLab.v2';
 const METER_MAX=2000;
-const AXIS_INFO={
-  x:['x across screen','Most of the movement went sideways along the racket face. That is an edge-on, brushing swing: good for spin, but it takes power off the ball.'],
-  y:['y along phone','Most of the pull went along the handle. That comes from a long, whippy arm, typical of a smash or a big swing.'],
-  z:['z out of screen','Most of the movement drove the face straight through the line of the ball. That is a flat, solid hit.']
-};
 const S={
   shot:'forehand', sens:1, running:false, gotMotion:false, demo:null,
   hist:[], cur:-1, target:null, neutral:null,
@@ -635,21 +701,19 @@ function loadPrefs(){
     if(SHOTS[p.shot]) S.shot=p.shot;
     if(p.sens) S.sens=clamp(+p.sens,0.6,1.6);
     if(typeof p.speak==='boolean') $('speak').checked=p.speak;
-    if(typeof p.axis==='boolean') $('axisMode').checked=p.axis;
-    if(typeof p.path==='boolean') $('pathMode').checked=p.path;
     if([0.25,0.5,1].includes(p.speed)) S.speed=p.speed;
     if(p.power) S.power=clamp(+p.power,0.6,1.4);
     if(p.hand==='left'||p.hand==='right') S.hand=p.hand;
+    if(p.techView==='court'||p.techView==='move') TS.view=p.techView;
     if(p.height) S.height=clamp(Math.round(+p.height),120,220);
     if(p.pos) for(const k in S.pos) if(p.pos[k]) S.pos[k]={d:clamp(+p.pos[k].d,1,9),h:clamp(+p.pos[k].h,0.3,3)};
-    if(!p.height){ const hd=contactHeights(S.height/100); for(const k in S.pos) S.pos[k].h=hd[k]; }
+    { const hd=contactHeights(S.height/100); for(const k in S.pos) if(!p.height||!p.pos||!p.pos[k]) S.pos[k].h=hd[k]; } // new shots start from your height
     if(p.tw) $('tw').value=clamp(+p.tw,8,40);
     if(p.target&&Array.isArray(p.target.pts)) S.target=p.target;
-    if(p.neutral) S.neutral=p.neutral;
   }catch(e){}
 }
 function savePrefs(){
-  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,axis:$('axisMode').checked,path:$('pathMode').checked,speed:S.speed,power:S.power,pos:S.pos,tw:+$('tw').value,target:S.target,neutral:S.neutral})); }catch(e){}
+  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,techView:TS.view,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,tw:+$('tw').value,target:S.target})); }catch(e){}
 }
 
 /* ---------- colours and canvas ---------- */
@@ -848,7 +912,6 @@ function frame(ts){
   if(!S.running&&!S.demo) S.live=0;
   if(S.running||S.demo||S.shown>0.5){
     updateMeter();
-    if($('axisMode').checked) drawLive3();
     more=more||S.running||S.shown>0.5;
   }
   if(S.anim){ drawCourt(ts); more=true; }
@@ -866,9 +929,10 @@ function placeTick(){ $('liveTick').style.left=`${SHOTS[S.shot].speed[0]/METER_M
 function addResult(r,demo){
   r.demo=demo; r.at=new Date();
   S.hist.push(r); S.cur=S.hist.length-1;
-  setState(`${SHOTS[r.shot].label}: ${r.score}. ${r.tips[0][0]}`);
+  r.result=outcomeWords(r);
+  setState(`${SHOTS[r.shot].label}: ${r.score}. ${r.result?r.result+'. ':''}${r.tips[0][0]}`);
   renderResult(); renderHist();
-  if($('pathMode').checked){ fitPathCam(); refreshPathViews(); play(); }
+  fitPathCam(); refreshPathViews(); play();
   speak(r);
 }
 let speechReady=false;
@@ -876,19 +940,26 @@ function primeSpeech(){
   if(speechReady||!('speechSynthesis' in window)) return;
   try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); speechReady=true; }catch(e){}
 }
+/* Where the predicted ball goes, in a few words: in, net, or glass. Uses the same prediction as the court replay. */
+function outcomeWords(r){
+  try{
+    const sim=courtScene(r).sim;
+    if(sim.outcome==='in'){
+      if(r.shot==='serve'&&sim.land[1]>COURT.svc) return 'Fault, the serve is long';
+      const pre=sim.ownGlassZ!=null?'Off your glass and in':'In';
+      if(sim.overSide) return `${pre}, then out over the side wall, point won`;
+      if(sim.overWall) return `${pre}, then out over the back wall, point won`;
+      if(sim.glassZ!=null) return `${pre}, then off the back glass`;
+      if(sim.sideZ!=null) return `${pre}, then off the side glass`;
+      return pre;
+    }
+    return {net:'Into the net',short:'Short, it lands on your side',wall:'Out, it hits the back glass before bouncing',over:'Out, over the back wall',
+      side:'Out, it hits the side wall before bouncing',ownover:'Out, over your own back wall'}[sim.outcome]||'';
+  }catch(e){ return ''; }
+}
 function speak(r){
   if(!$('speak').checked||!('speechSynthesis' in window)) return;
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.score}. ${r.tips[0][1]}.`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
-}
-function wrap180(a){ return ((a+180)%360+360)%360-180; }
-function tiltText(r){
-  if(!r.tilt) return '';
-  let b=r.tilt.beta, g=r.tilt.gamma;
-  if(S.neutral){
-    b=wrap180(b-S.neutral.b); g=wrap180(g-S.neutral.g);
-    return `At peak speed the top of the phone was tilted ${Math.abs(Math.round(b))}° ${b>=0?'up':'down'} and the phone was rolled ${Math.abs(Math.round(g))}° to the ${g>=0?'right':'left'}, compared with your ready position.`;
-  }
-  return `At peak speed the top of the phone was ${Math.abs(Math.round(b))}° ${b>=0?'above':'below'} flat and the phone was rolled ${Math.abs(Math.round(g))}° to the ${g>=0?'right':'left'}. Set a ready position to see tilt relative to your stance.`;
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.result?r.result+'. ':''}Score ${r.score}. ${r.tips[0][1]}.`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
 }
 function renderResult(){
   const el=$('result'), r=curRes();
@@ -903,17 +974,8 @@ function renderResult(){
   html+=`<div class="smooth"><b>Smoothness</b><span>${r.bumps<=1?'One smooth push':`${r.bumps} separate pushes`}</span></div>`;
   html+=`<canvas id="trace" aria-label="Racket speed through the swing"></canvas><p class="cap">Line: racket speed. Shaded band: target speed for a ${sh.label.toLowerCase()}. Grey area: the part counted as the swing.</p>`;
   html+=`<ul class="tips">${r.tips.map(t=>`<li>${t[0]}</li>`).join('')}</ul>`;
-  const showAx=$('axisMode').checked&&r.axes;
-  if(showAx){
-    const dom=['x','y','z'].reduce((m,k)=>r.axes[k].peak>r.axes[m].peak?k:m,'x'), tilt=tiltText(r);
-    html+=`<h2 style="margin-top:18px">3-axis breakdown</h2><div class="axrows">${['x','y','z'].map(k=>`<div class="${k===dom?'dom':''}"><span>${AXIS_INFO[k][0]}</span><b>${r.axes[k].peak.toFixed(1)} m/s²</b></div>`).join('')}</div>`;
-    html+=`<p class="tiltline">${AXIS_INFO[dom][1]}</p><canvas id="trace3" aria-label="x, y and z acceleration through the swing"></canvas>`;
-    html+=`<div class="legend"><span class="lx">x across screen</span><span class="ly">y along phone</span><span class="lz">z out of screen</span></div>`;
-    if(tilt) html+=`<p class="tiltline">${tilt}</p>`;
-  }
   el.innerHTML=html;
   drawTrace();
-  if(showAx) drawAxes($('trace3'),r.ts,[r.series.ax,r.series.ay,r.series.az],r);
 }
 function drawTrace(){
   const c=$('trace'), r=curRes(); if(!c||!r) return;
@@ -930,24 +992,6 @@ function drawTrace(){
   ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textBaseline='top'; ctx.textAlign='left'; ctx.fillText('°/s',L,1);
   ctx.textBaseline='bottom'; ctx.fillText('0 ms',L,h); ctx.textAlign='right'; ctx.fillText(`${Math.round(T)} ms`,w-R,h);
   ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(`peak ${fmt(r.peak)}`,clamp(X(r.ts[r.pi]),40,w-40),Y(r.peak)-8);
-}
-function drawAxes(c,ts,series,win){
-  if(!c) return; const {ctx,w,h}=fitCanvas(c); if(!ctx) return;
-  const K=cols(), n=ts.length; ctx.clearRect(0,0,w,h); if(n<2) return;
-  const t0=ts[0], T=(ts[n-1]-t0)||1;
-  let m=4; for(const s of series) for(const v of s) m=Math.max(m,Math.abs(v)); m*=1.1;
-  const X=t=>4+(t-t0)/T*(w-8), Y=v=>h/2-v/m*(h/2-10);
-  if(win&&win.si!=null){ ctx.fillStyle=K.track; ctx.globalAlpha=0.7; ctx.fillRect(X(ts[win.si]),4,X(ts[win.ei])-X(ts[win.si]),h-8); ctx.globalAlpha=1; }
-  ctx.strokeStyle=K.line; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(4,h/2); ctx.lineTo(w-4,h/2); ctx.stroke();
-  const st=[[K.ax,[]],[K.ay,[7,4]],[K.az,[2,3]]];
-  series.forEach((s,k)=>{ ctx.strokeStyle=st[k][0]; ctx.setLineDash(st[k][1]); ctx.lineWidth=2; ctx.beginPath(); s.forEach((v,i)=>i?ctx.lineTo(X(ts[i]),Y(v)):ctx.moveTo(X(ts[i]),Y(v))); ctx.stroke(); });
-  ctx.setLineDash([]); ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(`±${Math.round(m)} m/s²`,6,2);
-}
-function drawLive3(){
-  const c=$('live3'); if(!c||c.offsetParent===null) return;
-  const now=performance.now(), b=S.buf.filter(s=>s.t>=now-3000);
-  if(b.length<2){ const {ctx,w,h}=fitCanvas(c); if(ctx){ ctx.clearRect(0,0,w,h); ctx.fillStyle=cols().muted; ctx.font=FONT; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(S.running?'Move the phone to see x, y and z.':'Start a session to see live x, y and z.',w/2,h/2); } return; }
-  drawAxes(c,b.map(s=>s.t),[b.map(s=>s.ax||0),b.map(s=>s.ay||0),b.map(s=>s.az||0)]);
 }
 
 /* ---------- history ---------- */
@@ -1055,40 +1099,53 @@ function swingFrames(r,L,pl){
 function courtScene(r){
   const pos=S.pos[r.shot], pl=player(), key=[pos.d,pos.h,S.power,pl.H,pl.hs].join('|');
   if(r._sc&&r._sc.key===key) return r._sc;
-  const L=estimateLaunch(r,pl), ph=SHOT_PHYS[r.shot];
-  const C=[CONTACT_X,-pos.d,pos.h];
-  const sim=simulateBall(L,{dist:pos.d,h:pos.h,power:S.power,x:CONTACT_X});
+  const ph=SHOT_PHYS[r.shot], L0=estimateLaunch(r,pl), cx=ph.cx??CONTACT_X;
+  const L=ph.backward?Object.assign({},L0,{heading:L0.heading+Math.PI}):L0; // contrapared: you face your own back glass
+  const C=[cx,-pos.d,pos.h];
+  const sim=simulateBall(L,{dist:pos.d,h:pos.h,power:S.power,x:cx,az:ph.az,backward:ph.backward});
   const sw=swingFrames(r,L,pl);
   const Hc=V.sub(C,V.mul(V.norm(sw.top[sw.pk]),RACKET_LEN));
   const hand=sw.pts.map(q=>V.add(Hc,q));
   const high=pos.h>pl.H*0.95;
   // where the ball comes from before contact
-  const inc=r.shot==='serve'?{from:[C[0]-0.1*pl.hs,C[1]+0.15,0.04],arc:0.15,T:0.3}  // rising after your own bounce
-    :r.shot==='bajada'?{from:[C[0]+0.2*pl.hs,-COURT.halfLen+0.05,1.8],arc:0.3,T:0.6}   // off the back glass
-    :high?{from:[CONTACT_X-0.3*pl.hs,4,5.5],arc:2,T:0.7}:{from:[CONTACT_X-0.4*pl.hs,5,1.3],arc:0.8,T:0.7};
-  const ok=sim.outcome==='in'&&!(r.shot==='serve'&&sim.land[1]>COURT.svc);
+  const sh=r.shot, G=-COURT.halfLen+0.05;
+  const inc=sh==='serve'?{from:[C[0]-0.1*pl.hs,C[1]+0.15,0.04],arc:0.15,T:0.3}  // rising after your own bounce
+    :sh==='bajada'?{from:[C[0]+0.2*pl.hs,G,1.8],arc:0.3,T:0.6}                     // off the back glass
+    :sh==='fwall'||sh==='bwall'?{from:[C[0]+0.1*pl.hs,G,1.1],arc:0.3,T:0.6}
+    :sh==='dwall'?{from:[COURT.halfWid-0.05,C[1]-0.6,1.2],arc:0.2,T:0.55}           // out of the corner, off the side glass
+    :sh==='contra'?{from:[C[0]-0.3,C[1]+5,1.6],arc:0.8,T:0.8}                       // the ball that has passed you
+    :sh==='half'?{from:[C[0]-0.3,C[1]+4,0.8],arc:0.2,T:0.45}
+    :high?{from:[cx-0.3*pl.hs,4,5.5],arc:2,T:0.7}:{from:[cx-0.4*pl.hs,5,1.3],arc:0.8,T:0.7};
+  const ok=sim.outcome==='in'&&!(sh==='serve'&&sim.land[1]>COURT.svc);
   r._sc={key,L,sim,C,hand,top:sw.top,face:sw.face,t:sw.t,pk:sw.pk,i0:sw.i0,i1:sw.i1,tc:sw.t[sw.pk],
     body:{x:Hc[0]+ph.side*pl.hs*0.28*pl.H,y:Hc[1]-0.14*pl.H},pl,inc,inT:inc.T,ok};
   return r._sc;
 }
 function outcomeHTML(sc,r){
-  const sim=sc.sim, L=sc.L, f1=n=>n.toFixed(1), nh=netHeight(CONTACT_X);
+  const sim=sc.sim, L=sc.L, f1=n=>n.toFixed(1), nh=netHeight(sim.netX??CONTACT_X);
   let head='Out', ok=false, body;
   if(sim.outcome==='in'&&r.shot==='serve'&&sim.land[1]>COURT.svc){
     head='Fault'; body=`It bounces ${f1(sim.land[1])} m past the net, beyond the service line at ${COURT.svc} m, so the serve is long.`;
   }else if(sim.outcome==='in'){
     ok=true; head='In';
-    body=r.shot==='serve'?`It bounces in the service box, ${f1(sim.land[1])} m past the net`:`It bounces ${f1(sim.land[1])} m past the net, ${f1(COURT.halfLen-sim.land[1])} m from the back glass`;
-    body+=sim.overWall?', then flies over the back wall, which wins the point.'
+    body=(sim.ownGlassZ!=null?`It comes off your own back glass ${f1(sim.ownGlassZ)} m up and carries over the net. `:'')
+      +(r.shot==='serve'?`It bounces in the service box, ${f1(sim.land[1])} m past the net`:`It bounces ${f1(sim.land[1])} m past the net, ${f1(COURT.halfLen-sim.land[1])} m from the back glass`);
+    body+=sim.overSide?', then flies out over the side wall, which wins the point.'
+      :sim.overWall?', then flies over the back wall, which wins the point.'
       :sim.glassZ!=null?`, then comes off the back glass about ${f1(sim.glassZ)} m up.`
+      :sim.sideZ!=null?', then comes off the side glass.'
       :sim.bounce2?', then bounces again before it reaches the glass.':'.';
     body+=` It clears the net by ${Math.max(1,Math.round((sim.netZ-BALL_R-nh)*100))} cm.`;
   }else if(sim.outcome==='net'){
     head='Net'; body=sim.netZ>=nh?'It clips the top of the net.':`It meets the net ${Math.round((nh-sim.netZ)*100)} cm below the top.`;
   }else if(sim.outcome==='short'){
     head='Short'; body=`It lands on your own side, ${f1(-sim.land[1])} m before the net.`;
+  }else if(sim.outcome==='side'){
+    body='It hits the side wall before bouncing.';
+  }else if(sim.outcome==='ownover'){
+    body='It flies over your own back wall.';
   }else if(sim.outcome==='wall'){
-    body=`It hits the back glass ${f1(sim.wallZ)} m up before bouncing.`;
+    body=sim.wallZ<0.2?'It hits the bottom of the back glass before bouncing.':`It hits the back glass ${f1(sim.wallZ)} m up before bouncing.`;
   }else body='It flies over the back wall without bouncing.';
   const info=`Ball about ${Math.round(sim.v0*3.6)} km/h, leaving the racket ${Math.abs(Math.round(L.elev))}° ${L.elev>=0?'upward':'downward'}, with ${SHOT_PHYS[r.shot].spinTxt}.`;
   const note=L.fromSensors?'':' This swing has no tilt data, so a typical launch angle for the shot is used.';
@@ -1243,6 +1300,24 @@ const TURN_OVER={pel:[0.02,-0.15,0.86],hy:-60,sy:-85,lean:5,lf:[-0.1,0.15],rf:[0
 
 // in: how the ball arrives (front = after a bounce in front, net = volley, high = dropping lob, behind = off the back glass, serve = own bounce)
 // out: ball speed after contact (m/s); cam: default camera yaw (+ = from your right) and look-at height.
+const SMASH_K=[
+    kf(NETREADY,0,'Ready'),
+    kf(NETREADY,0.35,'Turn sideways',{pel:[0.02,-0.15,0.86],hy:-60,sy:-85,lean:5,lf:[-0.1,0.15],rf:[0.25,-0.35],rk:[0.25,-0.36,1.85],top:[0,-0.2,0.98],face:[0.4,0.8,0.1],lh:[0.3,0.3,1.7],el:[0.3,-0.3,-0.3]}),
+    kf(NETREADY,0.75,'Trophy position',{pel:[-0.02,-0.3,0.8],hy:-70,sy:-88,lean:-8,lf:[-0.08,0.1],rf:[0.25,-0.45],rk:[0.18,-0.55,1.87],top:[0.1,-0.5,0.86],face:[0.3,0.8,0.4],lh:[0.2,0.08,1.65],el:[0.4,-0.6,0.5]}),
+    kf(NETREADY,0.92,'Racket drop',{pel:[0,-0.25,0.86],hy:-40,sy:-70,lean:-5,lf:[-0.08,0.1],rf:[0.25,-0.45],rk:[0.22,-0.46,1.45],top:[0.05,-0.2,-0.98],face:[0.2,0.95,0.1],lh:[0.15,0.15,1.45],el:[0.2,0.3,1]}),
+    kf(NETREADY,1.02,'Contact',{pel:[0.05,0,0.98],hy:-10,sy:-30,lean:0,bend:-14,lf:[-0.08,0.15],lfz:0.08,rf:[0.22,-0.25],rfz:0.08,rk:[0.25,0.26,2.36],top:[0.1,0.2,0.975],face:[0,0.96,-0.25],lh:[-0.1,0.25,1.2],el:[0.5,0.3,0.4],c:1}),
+    kf(NETREADY,1.22,'Finish across',{pel:[0.08,0.25,0.84],hy:10,sy:20,lean:20,lf:[-0.08,0.2],rf:[0.2,0.1],rfz:0.05,rk:[-0.3,0.55,0.6],top:[-0.5,0.2,-0.85],face:[0.2,0.95,0.1],lh:[-0.3,0.1,1]}),
+    kf(NETREADY,1.7,'Recover')];
+// copy a shot's keyframes, change one step, and optionally add extra keyframes
+const withKey=(keys,ph,o,...extra)=>keys.map(k=>k.ph===ph?Object.assign({},k,o):k).concat(extra).sort((a,b)=>a.t-b.t);
+// a keyframe written relative to the body (right, forward, up) for when the player turns away from the net
+function bodyKey(base,t,ph,sy,hy,pel,lean,o){
+  const d=Math.PI/180, f=[-Math.sin(sy*d),Math.cos(sy*d)], r=[Math.cos(sy*d),Math.sin(sy*d)];
+  const P=v=>[pel[0]+r[0]*v[0]+f[0]*v[1],pel[1]+r[1]*v[0]+f[1]*v[1],v[2]];
+  const D=v=>[r[0]*v[0]+f[0]*v[1],r[1]*v[0]+f[1]*v[1],v[2]];
+  const F=v=>{ const q=P([v[0],v[1],0]); return [q[0],q[1]]; };
+  return kf(base,t,ph,{pel,sy,hy,lean,rk:P(o.rk),top:D(o.top),face:D(o.face),lh:P(o.lh),lf:F(o.lf),rf:F(o.rf),el:o.el?D(o.el):null,c:o.c||0});
+}
 const TECH={
   forehand:{in:'front', out:18, cam:{yaw:1.0,z:0.95}, keys:[
     kf(READY,0,'Ready'),
@@ -1359,14 +1434,7 @@ const TECH={
       Contact:'Hit more to the side of your body at shoulder to head height, with a faster, side-on slicing swing and an active wrist.',
       'Finish across':'Finish down and across your body. The slice and sidespin keep the ball low off the side glass.',
       'Back to the net':'Recover to the net.'}},
-  smash:{in:'high', out:24, cam:{yaw:1.3,z:1.3}, keys:[
-    kf(NETREADY,0,'Ready'),
-    kf(NETREADY,0.35,'Turn sideways',{pel:[0.02,-0.15,0.86],hy:-60,sy:-85,lean:5,lf:[-0.1,0.15],rf:[0.25,-0.35],rk:[0.25,-0.36,1.85],top:[0,-0.2,0.98],face:[0.4,0.8,0.1],lh:[0.3,0.3,1.7],el:[0.3,-0.3,-0.3]}),
-    kf(NETREADY,0.75,'Trophy position',{pel:[-0.02,-0.3,0.8],hy:-70,sy:-88,lean:-8,lf:[-0.08,0.1],rf:[0.25,-0.45],rk:[0.18,-0.55,1.87],top:[0.1,-0.5,0.86],face:[0.3,0.8,0.4],lh:[0.2,0.08,1.65],el:[0.4,-0.6,0.5]}),
-    kf(NETREADY,0.92,'Racket drop',{pel:[0,-0.25,0.86],hy:-40,sy:-70,lean:-5,lf:[-0.08,0.1],rf:[0.25,-0.45],rk:[0.22,-0.46,1.45],top:[0.05,-0.2,-0.98],face:[0.2,0.95,0.1],lh:[0.15,0.15,1.45],el:[0.2,0.3,1]}),
-    kf(NETREADY,1.02,'Contact',{pel:[0.05,0,0.98],hy:-10,sy:-30,lean:0,bend:-14,lf:[-0.08,0.15],lfz:0.08,rf:[0.22,-0.25],rfz:0.08,rk:[0.25,0.26,2.36],top:[0.1,0.2,0.975],face:[0,0.96,-0.25],lh:[-0.1,0.25,1.2],el:[0.5,0.3,0.4],c:1}),
-    kf(NETREADY,1.22,'Finish across',{pel:[0.08,0.25,0.84],hy:10,sy:20,lean:20,lf:[-0.08,0.2],rf:[0.2,0.1],rfz:0.05,rk:[-0.3,0.55,0.6],top:[-0.5,0.2,-0.85],face:[0.2,0.95,0.1],lh:[-0.3,0.1,1]}),
-    kf(NETREADY,1.7,'Recover')],
+  smash:{in:'high', out:24, cam:{yaw:1.3,z:1.3}, keys:SMASH_K,
     cues:{Ready:'At the net, ready for a lob.',
       'Turn sideways':'Turn sideways and move so the ball will drop slightly in front of you.',
       'Trophy position':'Racket up behind your head, elbow high, free arm pointing up at the ball, knees bent.',
@@ -1374,7 +1442,7 @@ const TECH={
       Contact:'Reach up and hit at full stretch in front of your head, on your toes.',
       'Finish across':'Turn the forearm over and finish down across your body.',
       Recover:'Recover quickly in case the ball comes back.'}},
-  bajada:{in:'behind', out:18, cam:{yaw:1.35,z:1.0}, keys:[
+  bajada:{in:'behind', glass:-2.9, out:18, cam:{yaw:1.35,z:1.0}, keys:[
     kf(READY,0,'Ready'),
     kf(READY,0.35,'Turn and move back',{pel:[0.05,-0.35,0.86],hy:-60,sy:-85,lean:8,lf:[-0.1,-0.15],rf:[0.25,-0.55],rk:[0.38,-0.66,1.8],top:[0.1,-0.2,0.97],face:[0.4,0.8,0.3],lh:[0.3,0.1,1.35],el:[0.4,-0.3,-0.4]}),
     kf(READY,0.72,'Prepare',{pel:[0.02,-0.45,0.84],hy:-65,sy:-88,lean:6,lf:[-0.1,-0.15],rf:[0.25,-0.55],rk:[0.36,-0.81,1.84],top:[0.2,-0.35,0.91],face:[0.4,0.8,0.3],lh:[0.35,-0.05,1.3],el:[0.4,-0.3,-0.3]}),
@@ -1389,6 +1457,141 @@ const TECH={
       Contact:'Hit at about shoulder height in front of you, cutting down and through the ball.',
       'Follow through':'Follow through forwards towards the target.',
       'Move forward':'Move forward to take the net.'}}
+  ,
+  ret:{in:'front', out:15, cam:{yaw:1.0,z:0.9}, keys:[
+    kf(READY,0,'Ready',{pel:[0,0,0.84]}),
+    kf(READY,0.3,'Short turn',{pel:[0.04,0,0.82],hy:-35,sy:-65,lean:12,lf:[-0.2,0.04],rf:[0.28,-0.1],rk:[0.5,-0.35,1.4],top:[0.1,-0.35,0.93],face:[0.6,0.6,0.3],lh:[0.38,0.45,1.2]}),
+    kf(READY,0.55,'Step in',{pel:[0.1,0.14,0.78],hy:-35,sy:-60,lean:14,lf:[-0.02,0.48],rf:[0.3,-0.1],rk:[0.6,-0.3,1.15],top:[0.3,-0.6,0.74],face:[0.6,0.5,0.6],lh:[0.4,0.5,1.05]}),
+    kf(READY,0.74,'Contact',{pel:[0.16,0.24,0.8],hy:0,sy:-15,lean:15,lf:[-0.02,0.48],rf:[0.3,-0.04],rfz:0.04,rk:[0.8,0.55,0.85],top:[0.97,0.12,0.15],face:[0,0.9,0.45],lh:[0.1,0.42,1.05],el:[0.3,-0.5,-1],c:1}),
+    kf(READY,0.92,'Finish',{pel:[0.17,0.3,0.84],hy:15,sy:15,lean:12,lf:[-0.02,0.48],rf:[0.28,0.05],rfz:0.05,rk:[0.35,0.95,1.2],top:[0.4,0.5,0.75],face:[-0.5,0.8,0.3],lh:[-0.2,0.25,1.05]}),
+    kf(READY,1.35,'Recover')],
+    cues:{Ready:'Stand a metre or two in front of your back glass and split step as the server hits.',
+      'Short turn':'Read the serve and make a short shoulder turn. There is little time, so keep the backswing small.',
+      'Step in':'Step towards the ball with your front foot, racket slightly above the ball for slice.',
+      Contact:'Meet the ball in front at about knee to waist height, face slightly open.',
+      Finish:'A short finish towards the target.',
+      Recover:'Recover, and move up with your partner if the return is good.'}},
+  drop:{in:'net', out:6, cam:{yaw:1.0,z:1.05}, keys:[
+    kf(NETREADY,0,'Ready'),
+    kf(NETREADY,0.25,'Prepare',{pel:[0.04,0,0.82],hy:-20,sy:-35,lean:12,rk:[0.45,0.3,1.45],top:[0.2,0.05,0.98],face:[0.2,0.9,0.4],lh:[0.15,0.5,1.25]}),
+    kf(NETREADY,0.45,'Contact',{pel:[0.06,0.16,0.8],hy:-10,sy:-22,lean:16,lf:[-0.1,0.42],rk:[0.58,0.72,1.05],top:[0.8,0.3,0.5],face:[-0.3,0.8,0.5],lh:[0.05,0.45,1.15],c:1}),
+    kf(NETREADY,0.62,'Cushion',{pel:[0.07,0.18,0.8],hy:-10,sy:-22,lean:16,lf:[-0.1,0.42],rk:[0.57,0.82,1.07],top:[0.8,0.3,0.5],face:[-0.3,0.8,0.5],lh:[0.05,0.45,1.15]}),
+    kf(NETREADY,1.0,'Recover')],
+    cues:{Ready:'At the net, racket up in front.',
+      Prepare:'A very small preparation with the face open.',
+      Contact:'Let the ball come to the racket and cushion it with soft hands and an open face, adding a little backspin.',
+      Cushion:'Hardly any follow-through. The ball should die just over the net.',
+      Recover:'Recover, ready in case they reach it.'}},
+  half:{in:'front', inB:0.4, inT2:0.12, out:11, cam:{yaw:1.0,z:0.7}, keys:[
+    kf(READY,0,'Ready',{pel:[0,0,0.82]}),
+    kf(READY,0.25,'Get down',{pel:[0.05,0.05,0.64],hy:-30,sy:-45,lean:22,lf:[-0.25,0.2],rf:[0.3,-0.1],rk:[0.55,-0.1,0.72],top:[0.4,-0.7,0.3],face:[0.75,0.3,0.4],lh:[0.3,0.5,0.9]}),
+    kf(READY,0.48,'Contact',{pel:[0.1,0.2,0.58],hy:-10,sy:-25,lean:28,lf:[-0.15,0.5],rf:[0.32,-0.1],rfz:0.05,rk:[0.65,0.75,0.32],top:[0.85,0.25,-0.45],face:[-0.05,0.92,0.38],lh:[0.15,0.45,0.8],el:[0.4,-0.5,-1],c:1}),
+    kf(READY,0.64,'Short finish',{pel:[0.12,0.26,0.66],hy:0,sy:-10,lean:22,lf:[-0.15,0.5],rf:[0.3,0],rfz:0.04,rk:[0.55,0.95,0.75],top:[0.6,0.4,0.6],face:[-0.4,0.85,0.2],lh:[0,0.4,0.9]}),
+    kf(READY,1.1,'Recover')],
+    cues:{Ready:'You are moving forward or caught in the middle of the court.',
+      'Get down':'The ball will land at your feet. Bend your knees and get low early, racket down.',
+      Contact:'Hit just after the bounce, close to the ground, with a firm wrist and the face slightly open.',
+      'Short finish':'A short, controlled push forward. Let the bounce do the work.',
+      Recover:'Keep moving forward to the net.'}},
+  fwall:{in:'behind', glass:-2.9, out:15, cam:{yaw:1.25,z:0.9}, keys:[
+    kf(READY,0,'Ready'),
+    kf(READY,0.35,'Turn and go back',{pel:[0.08,-0.35,0.84],hy:-55,sy:-85,lean:8,lf:[-0.1,-0.2],rf:[0.3,-0.6],rk:[0.55,-0.85,1.35],top:[0.1,-0.4,0.9],face:[0.6,0.6,0.2],lh:[0.4,0.1,1.2]}),
+    kf(READY,0.75,'Wait for the rebound',{pel:[0.1,-0.45,0.8],hy:-60,sy:-88,lean:10,lf:[-0.1,-0.2],rf:[0.3,-0.6],rk:[0.6,-0.9,1.2],top:[0.25,-0.45,0.86],face:[0.6,0.6,0.25],lh:[0.45,0.05,1.1]}),
+    kf(READY,1.02,'Step forward',{pel:[0.14,-0.15,0.8],hy:-50,sy:-85,lean:12,lf:[-0.02,0.25],rf:[0.3,-0.6],rk:[0.6,-0.65,1.15],top:[0.3,-0.45,0.85],face:[0.6,0.6,0.2],lh:[0.45,0.35,1.1]}),
+    kf(READY,1.16,'',{pel:[0.18,-0.05,0.8],hy:-15,sy:-45,lean:14,lf:[-0.02,0.25],rf:[0.31,-0.5],rk:[0.66,-0.45,0.82],top:[0.15,-0.95,-0.15],face:[1,0,0.15],lh:[0.25,0.25,1.05],el:[0.4,-0.4,-1]}),
+    kf(READY,1.26,'Contact',{pel:[0.2,0.02,0.82],hy:5,sy:-12,lean:15,lf:[-0.02,0.25],rf:[0.3,-0.45],rfz:0.04,rk:[0.84,0.28,0.88],top:[0.97,0.1,0.2],face:[0,1,0.15],lh:[0.08,0.2,1.05],el:[0.3,-0.5,-1],c:1}),
+    kf(READY,1.44,'Follow through',{pel:[0.2,0.08,0.86],hy:30,sy:50,lean:10,lf:[-0.02,0.25],rf:[0.25,-0.2],rfz:0.07,rk:[-0.19,0.16,1.73],top:[-0.3,-0.3,0.9],face:[-0.8,0.5,0.1],lh:[-0.28,-0.1,1.05],el:[0.2,1,0.2]}),
+    kf(READY,1.9,'Recover')],
+    cues:{Ready:'Ready at the back. The ball has passed you and will come off your back glass.',
+      'Turn and go back':'Turn sideways and move back with the ball, racket already back. Keep your eyes on the ball, not the glass.',
+      'Wait for the rebound':'Let the ball hit the glass and come out. Stay side-on and wait for it to drop.',
+      'Step forward':'Step forward with the ball as it comes off the glass.',
+      Contact:'Hit beside and in front of your front foot as the ball drops to about waist height.',
+      'Follow through':'Follow through towards the target: a lob, or low through the middle.',
+      Recover:'Recover and move forward.'}},
+  bwall:{in:'behind', glass:-2.9, out:14, cam:{yaw:-1.25,z:0.9}, keys:[
+    kf(READY,0,'Ready'),
+    kf(READY,0.35,'Turn and go back',{pel:[-0.08,-0.35,0.84],hy:55,sy:85,lean:8,lf:[-0.3,-0.6],rf:[0.1,-0.2],rk:[-0.45,-0.6,1.33],top:[-0.2,-0.35,0.9],face:[-1,0,0.1],lh:[-0.42,-0.55,1.2],el:[0,-0.3,-1]}),
+    kf(READY,0.75,'Wait for the rebound',{pel:[-0.1,-0.45,0.8],hy:60,sy:88,lean:10,lf:[-0.3,-0.6],rf:[0.1,-0.2],rk:[-0.48,-0.68,1.26],top:[-0.15,-0.5,0.85],face:[-1,0,0.1],lh:[-0.45,-0.55,1.12],el:[0,-0.3,-1]}),
+    kf(READY,1.02,'Step forward',{pel:[-0.14,-0.15,0.8],hy:60,sy:88,lean:12,lf:[-0.3,-0.6],rf:[0.02,0.25],rk:[-0.47,-0.45,1.26],top:[-0.15,-0.5,0.85],face:[-1,0,0.1],lh:[-0.45,-0.22,1.15],el:[0,-0.3,-1]}),
+    kf(READY,1.16,'',{pel:[-0.17,-0.03,0.8],hy:30,sy:50,lean:14,lf:[-0.3,-0.55],rf:[0.02,0.25],rk:[-0.48,-0.3,0.87],top:[-0.2,-0.95,-0.1],face:[-1,0,0.1],lh:[-0.47,-0.35,1],el:[0,-0.2,-1]}),
+    kf(READY,1.26,'Contact',{pel:[-0.2,0.03,0.82],hy:15,sy:30,lean:15,lf:[-0.3,-0.5],lfz:0.04,rf:[0.02,0.25],rk:[-0.72,0.35,0.92],top:[-0.97,0.1,0.2],face:[0,1,0.1],lh:[-0.57,-0.25,1.1],el:[0,-0.2,-1],c:1}),
+    kf(READY,1.44,'Follow through',{pel:[-0.2,0.07,0.84],hy:10,sy:20,lean:10,lf:[-0.27,-0.2],lfz:0.05,rf:[0.02,0.25],rk:[0.16,0.68,1.85],top:[0.1,0.25,0.96],face:[0.3,1,-0.25],lh:[-0.62,-0.35,1.15],el:[0,0.3,-1]}),
+    kf(READY,1.9,'Recover')],
+    cues:{Ready:'Ready at the back. The ball has passed you on your backhand side.',
+      'Turn and go back':'Turn your shoulders to the backhand side and move back with the ball, free hand on the throat.',
+      'Wait for the rebound':'Let the ball come off the glass. Stay side-on with the racket ready.',
+      'Step forward':'Step across and forward into the ball as it drops.',
+      Contact:'Hit in front of your front foot at about waist height, arm almost straight, face slightly open.',
+      'Follow through':'Extend towards the target and finish high, free arm going back.',
+      Recover:'Recover and move forward.'}},
+  dwall:{in:'corner', out:13, cam:{yaw:1.3,z:0.9}, keys:[
+    kf(READY,0,'Ready'),
+    kf(READY,0.35,'Move into the corner',{pel:[0.3,-0.35,0.84],hy:-55,sy:-85,lean:8,lf:[0.15,-0.2],rf:[0.55,-0.6],rk:[0.77,-0.85,1.35],top:[0.1,-0.4,0.9],face:[0.6,0.6,0.2],lh:[0.62,0.1,1.2]}),
+    kf(READY,0.8,'Wait for both glasses',{pel:[0.32,-0.45,0.78],hy:-60,sy:-88,lean:12,lf:[0.15,-0.2],rf:[0.55,-0.6],rk:[0.82,-0.75,1.0],top:[0.25,-0.6,0.76],face:[0.6,0.5,0.6],lh:[0.65,0.05,1.1]}),
+    kf(READY,1.1,'Step forward',{pel:[0.3,-0.15,0.74],hy:-40,sy:-70,lean:15,lf:[0.2,0.25],rf:[0.55,-0.55],rk:[0.8,-0.5,0.8],top:[0.2,-0.85,0.35],face:[0.35,0.35,0.85],lh:[0.65,0.35,1.05]}),
+    kf(READY,1.32,'Contact',{pel:[0.33,0,0.76],hy:0,sy:-20,lean:12,lf:[0.22,0.25],rf:[0.53,-0.45],rfz:0.03,rk:[0.98,0.35,0.8],top:[0.98,0.15,-0.1],face:[0,0.75,0.65],lh:[0.28,0.15,1],c:1}),
+    kf(READY,1.52,'Finish high',{pel:[0.35,0.05,0.9],hy:15,sy:20,lean:5,lf:[0.22,0.25],rf:[0.5,-0.2],rfz:0.06,rk:[0.4,0.23,1.93],top:[-0.1,-0.4,0.9],face:[0,0.9,0.4],lh:[-0.07,-0.05,1.1],el:[0.3,1,0.2]}),
+    kf(READY,2.0,'Recover')],
+    cues:{Ready:'Ready at the back. The ball is heading into your back corner.',
+      'Move into the corner':'Turn and move towards the corner, but stay a step away from the glass.',
+      'Wait for both glasses':'Let the ball hit the back glass and then the side glass. Get low and keep the racket below the ball.',
+      'Step forward':'As it comes out of the corner, step towards it.',
+      Contact:'Meet it in front at about knee to waist height with an open face.',
+      'Finish high':'The safest reply is usually a lob, so finish high.',
+      Recover:'Recover your position.'}},
+  x3:{in:'high', out:30, cam:{yaw:1.3,z:1.3}, keys:withKey(SMASH_K,'Contact',{rk:[0.25,0.4,2.33],top:[0.08,0.3,0.95],face:[0,0.9,-0.43]}),
+    cues:{Ready:'At the net, ready for a lob.',
+      'Turn sideways':'Turn and get well under the ball. It has to be a short lob you can hit close to the net.',
+      'Trophy position':'Racket up behind your head, elbow high, free arm pointing up at the ball.',
+      'Racket drop':'Drive up with your legs as the racket drops behind your back.',
+      Contact:'Hit flat and as hard as you can at full stretch, in front of you, driving the ball steeply down.',
+      'Finish across':'Finish hard down across your body. The high bounce carries the ball out over the back wall.',
+      Recover:'Recover in case it does not go out.'}},
+  x4:{in:'high', out:28, cam:{yaw:1.3,z:1.3}, keys:withKey(SMASH_K,'Contact',{rk:[0.38,0.3,2.33],top:[0.25,0.15,0.96],face:[0.45,0.85,-0.3]}),
+    cues:{Ready:'At the net, ready for a lob.',
+      'Turn sideways':'Turn and get under a short lob near the middle of the court.',
+      'Trophy position':'Racket up behind your head, elbow high, free arm pointing up at the ball.',
+      'Racket drop':'Drive up with your legs as the racket drops behind your back.',
+      Contact:'Hit hard and flat at full stretch, with the face angled towards the side wall.',
+      'Finish across':'Finish down across your body. The angle and the high bounce carry the ball out over the side wall.',
+      Recover:'Recover in case it does not go out.'}},
+  rulo:{in:'high', out:24, cam:{yaw:1.3,z:1.3}, keys:withKey(SMASH_K,'Contact',{rk:[0.32,0.12,2.3],top:[0.2,-0.05,0.98],face:[0.1,0.92,0.38]},
+      kf(NETREADY,1.11,'Brush over',{pel:[0.07,0.1,0.92],hy:0,sy:-15,lean:8,bend:-8,lf:[-0.08,0.15],lfz:0.04,rf:[0.22,-0.2],rfz:0.04,rk:[0.12,0.55,2.12],top:[-0.15,0.6,0.79],face:[0.1,0.78,-0.6],lh:[-0.2,0.2,1.15]})),
+    cues:{Ready:'At the net, ready for a lob.',
+      'Turn sideways':'Turn sideways and let the ball come a little behind and to the side of you.',
+      'Trophy position':'Racket up behind your head, elbow high.',
+      'Racket drop':'Let the racket drop low behind your back so you can swing up.',
+      Contact:'Hit beside your head, brushing up the back of the ball.',
+      'Brush over':'Roll the racket over the top of the ball for heavy topspin.',
+      'Finish across':'Finish down across your body.',
+      Recover:'Recover to the net.'}},
+  gancho:{in:'high', out:22, cam:{yaw:1.15,z:1.2}, keys:[
+    kf(NETREADY,0,'Ready'),
+    kf(NETREADY,0.3,'Open up',{pel:[0.06,-0.05,0.86],hy:-30,sy:-60,lean:4,lf:[-0.18,0.05],rf:[0.3,-0.2],rk:[0.55,-0.55,1.75],top:[0.15,-0.4,0.9],face:[0.7,0.6,0.2],lh:[0.4,0.4,1.55]}),
+    kf(NETREADY,0.6,'Racket behind',{pel:[0.08,-0.1,0.84],hy:-35,sy:-70,lean:0,lf:[-0.18,0.05],rf:[0.3,-0.25],rk:[0.58,-0.6,1.6],top:[0.3,-0.85,0.4],face:[0.85,0.35,0.3],lh:[0.4,0.35,1.5],el:[0.6,-0.3,0.2]}),
+    kf(NETREADY,0.8,'Contact',{pel:[0.12,0.05,0.86],hy:0,sy:-15,lean:5,bend:-6,lf:[-0.1,0.25],rf:[0.3,-0.15],rfz:0.04,rk:[0.72,0.35,1.85],top:[0.85,0.2,0.5],face:[-0.1,0.95,-0.2],lh:[0.05,0.35,1.3],el:[0.6,-0.2,-0.4],c:1}),
+    kf(NETREADY,1.0,'Finish across',{pel:[0.12,0.15,0.84],hy:20,sy:30,lean:12,lf:[-0.1,0.25],rf:[0.25,0],rfz:0.05,rk:[-0.35,0.45,1.2],top:[-0.75,0.2,-0.6],face:[0.1,0.95,0.2],lh:[-0.3,0.1,1.05]}),
+    kf(NETREADY,1.45,'Recover')],
+    cues:{Ready:'At the net.',
+      'Open up':'Turn your shoulders a little and bring the racket up and back beside your head.',
+      'Racket behind':'Keep the elbow high with the racket behind and to the side of your head.',
+      Contact:'Hit beside your head with a sideways, hooking swing, turning the face over the ball.',
+      'Finish across':'Finish across your body at chest height.',
+      Recover:'Recover to the net.'}},
+  contra:{in:'passing', glass:-1.75, out:18, cam:{yaw:1.6,z:0.9}, keys:[
+    kf(READY,0,'Ready'),
+    bodyKey(READY,0.45,'Turn and chase',-120,-110,[0.15,-0.5,0.84],15,{rk:[0.5,-0.25,1.25],top:[0.2,-0.4,0.9],face:[0.6,0.6,0.2],lh:[-0.1,0.4,1.1],lf:[-0.15,0.15],rf:[0.2,-0.2]}),
+    bodyKey(READY,0.85,'Get under it',-195,-175,[0.22,-0.72,0.74],18,{rk:[0.55,-0.4,0.72],top:[0.25,-0.9,0.2],face:[0.4,0.3,0.85],lh:[0,0.4,1],lf:[-0.15,0.35],rf:[0.25,-0.15]}),
+    bodyKey(READY,1.1,'Contact',-170,-160,[0.25,-0.8,0.76],15,{rk:[0.62,0.45,0.85],top:[0.95,0.15,0.1],face:[0,0.6,0.8],lh:[-0.1,0.35,1],lf:[-0.15,0.35],rf:[0.25,-0.15],el:[0.4,-0.4,-1],c:1}),
+    bodyKey(READY,1.3,'Lift and turn',-140,-150,[0.25,-0.8,0.86],6,{rk:[0.2,0.4,1.85],top:[-0.1,-0.4,0.9],face:[0,0.9,0.4],lh:[-0.3,0,1.05],lf:[-0.15,0.35],rf:[0.25,-0.1],el:[0.3,1,0.2]}),
+    kf(READY,2.0,'Recover')],
+    cues:{Ready:'At the back. A fast ball has passed you and you cannot play it off the back glass.',
+      'Turn and chase':'Turn and run back after the ball.',
+      'Get under it':'Get under the ball facing your own back glass, racket low.',
+      Contact:'Hit up and into your own back glass, hard enough that it rebounds high over the net.',
+      'Lift and turn':'Finish high, then turn straight back to face the net.',
+      Recover:'Get back into position quickly. This is an emergency shot.'}}
 };
 
 /* Smooth curve through the keyframes (cubic Hermite with Catmull-Rom tangents); feet step from spot to spot. */
@@ -1474,6 +1677,8 @@ function techBall(D,t){
   if(dt>=0){
     if(dt>1.1) return null;
     const p=[C[0]+D.out[0]*dt,C[1]+D.out[1]*dt,C[2]+D.out[2]*dt-0.5*GRAV*dt*dt];
+    const gy=D.T.glass!=null?D.T.glass*D.pl.H/1.75:null;
+    if(gy!=null&&D.out[1]<0&&p[1]<gy) p[1]=gy+(gy-p[1])*0.6; // off the glass
     return p[2]<BALL_R?null:p;
   }
   const type=D.T.in;
@@ -1486,45 +1691,223 @@ function techBall(D,t){
   if(type==='net'){ const T=0.45; return -dt>T?null:ballistic(V.add(C,[-0.1*hs,6,0.5]),C,T,T+dt); }
   if(type==='high'){ const T=1.0; return -dt>T?null:ballistic(V.add(C,[0.1*hs,4,4.5]),C,T,T+dt); }
   if(type==='behind'){ const T=0.7; return -dt>T?null:ballistic(V.add(C,[0.25*hs,-2.8,0.8]),C,T,T+dt); }
+  if(type==='passing'){ const T=0.9; return -dt>T?null:ballistic(V.add(C,[0.3*hs,4.5,0.9]),C,T,T+dt); } // passes you on its way to the glass
+  if(type==='corner'){ const T=0.6; return -dt>T?null:ballistic(V.add(C,[1.1*hs,-1.4,0.5]),C,T,T+dt); }   // out of the corner
   // front: comes over the net, bounces in front of you, then rises and drops into the hitting zone
-  const B=[C[0]-0.15*hs,C[1]+2.3,BALL_R], T2=0.5, T1=0.55;
+  const B=[C[0]-0.15*hs,C[1]+(D.T.inB||2.3),BALL_R], T2=D.T.inT2||0.5, T1=0.55;
   if(-dt<=T2) return ballistic(B,C,T2,T2+dt);
   if(-dt<=T1+T2) return ballistic(V.add(B,[0.15*hs,5.5,1.2]),B,T1,T1+T2+dt);
   return null;
 }
 
-const TS={t:0, playing:!matchMedia('(prefers-reduced-motion: reduce)').matches, speed:0.3, last:null, visible:true, phase:-1};
-const techOrbit=makeOrbit($('tech3d'),{yaw:0.75,pitch:0.2,dist:4.4,target:[0,0.25,0.95],min:1.5,max:12,f:1.15},()=>drawTech());
+/* When to play each shot: a typical situation on the full court, for a right-hander (mirrored for left-handers).
+   Court frame: you on the y<0 side facing the net, x across. me/partner/opp are [x,y] positions; hit = which opponent
+   plays the ball to you. inc = the ball's route to you: a start point, then [point, seconds] steps (z=0 is a bounce,
+   y=-10 is your back glass, 'C' is your contact point). out = your shot: [point, seconds] steps, the first one is the target. */
+const SIT={
+  forehand:{me:[2.5,-7.5],partner:[-2.5,-7.5],opp:[[2.5,7.5],[-2.5,7.5]],hit:1,
+    inc:[[-2.2,7.5,0.9],[[2.2,-5,0],1.15],['C',0.55]], out:[[[-1,7.8,0],1.0],[[-1.5,10,0.8],0.25]],
+    when:'The ball bounces at the back of your court on your forehand side, at about waist height, and you have time to set up. Against opponents at the back, drive it deep. Against opponents at the net, keep it low.',
+    aim:'Deep through the middle, or low at the net players’ feet. Keep a safe margin over the net.'},
+  backhand:{me:[-2.5,-7.5],partner:[2.5,-7.5],opp:[[2.3,2.8],[-2.3,2.8]],hit:0,
+    inc:[[2,2.8,1.1],[[-2.3,-5.2,0],0.95],['C',0.5]], out:[[[0.2,3.2,0],0.8],[[0.3,4.6,0.35],0.3]],
+    when:'The ball comes to your backhand side at the back and there is no time to move round it for a forehand. From the back it is mainly a control shot.',
+    aim:'Low through the middle or cross-court at the net players’ feet, so they have to volley upwards. If you are under pressure, lob instead.'},
+  volley:{me:[2.5,-3],partner:[-2.5,-3],opp:[[2.5,8],[-2.5,7.5]],hit:1,
+    inc:[[-2.2,7.5,0.9],['C',0.85]], out:[[[-3,8,0],0.95],[[-3.3,10,0.7],0.3]],
+    when:'You are at the net and the ball reaches your forehand side before it bounces, between knee and shoulder height.',
+    aim:'Deep into the back corners or down the middle to keep the opponents at the back. Play low balls back deep and safe rather than hard.'},
+  bvolley:{me:[-2.5,-3],partner:[2.5,-3],opp:[[2.5,8],[-2.5,7.5]],hit:0,
+    inc:[[2.2,8,0.9],['C',0.85]], out:[[[1,8.2,0],0.95],[[1.1,10,0.7],0.3]],
+    when:'You are at the net and the ball reaches your backhand side before it bounces.',
+    aim:'Deep down the middle or into the corner, using the pace of the ball rather than a big swing.'},
+  lob:{me:[2.5,-8],partner:[-2.5,-8],opp:[[2.3,2.5],[-2.3,2.5]],hit:1,
+    inc:[[-2,2.5,1.1],[[2.3,-5.6,0],0.9],['C',0.55]], out:[[[1.5,8.4,0],2.1],[[1.5,10,1.6],0.35]],
+    when:'Both opponents are at the net and you are at the back, especially when you are under pressure or out of position. A good lob sends them back so your team can take the net.',
+    aim:'High over the net player’s racket, landing in the last two metres before the back glass.'},
+  chiquita:{me:[2.5,-7.5],partner:[-2.5,-7.5],opp:[[2.3,2.6],[-2.3,2.6]],hit:1,
+    inc:[[-2,2.6,1.1],[[2.2,-5.4,0],0.9],['C',0.55]], out:[[[1.4,3,0],1.0],[[1.3,4,0.25],0.3]],
+    when:'The opponents are at the net and you are at the back with a low ball. Instead of lobbing, play it soft and slow so they have to volley upwards, which gives you time to move forward.',
+    aim:'Just over the net, dipping at the net players’ feet or into the gap between them.'},
+  serve:{me:[2.5,-7.6],partner:[-2.5,-2.5],opp:[[-2.5,8.3],[2.5,3]],hit:-1,
+    inc:null, out:[[[-2.6,5.9,0],1.05],[[-3,7.9,0.7],0.35]],
+    when:'At the start of every point. Stand behind the service line, bounce the ball, and hit it at or below waist height diagonally across the court.',
+    aim:'Deep in the diagonal service box near the service line, at the receiver’s backhand or into the side glass. Then move forward to the net with your partner.'},
+  bandeja:{me:[2.3,-4.2],partner:[-2.5,-3],opp:[[-2.4,6.4],[2.4,6.6]],hit:0,
+    inc:[[-2.1,6.4,0.8],['C',2.0]], out:[[[3,8.3,0],1.15],[[3.6,10,0.45],0.3]],
+    when:'You are at the net and the opponents lob you, but the lob is too good to smash for a winner. The bandeja lets you keep your place at the net instead of running back.',
+    aim:'Deep to the back corner or the side glass, with slice so the ball stays low after the bounce. Control, not power.'},
+  vibora:{me:[2.4,-4],partner:[-2.5,-3],opp:[[-2.4,6.4],[2.4,6.6]],hit:0,
+    inc:[[-2.1,6.4,0.8],['C',1.8]], out:[[[4.2,6.8,0],0.85],[[4.9,8.2,0.3],0.25]],
+    when:'A lob comes to your forehand side while you are at the net, a little lower or shorter than one you would play a bandeja from, and you want to put on more pressure.',
+    aim:'Towards the side glass near the back corner, so the ball comes off it low and fast.'},
+  smash:{me:[2.5,-2.3],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
+    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[0.3,4.6,0],0.38],[[0,10,2.6],0.55]],
+    when:'The lob is short or not very high and you can get under it comfortably, close to the net. Use the smash to finish the point.',
+    aim:'Hard and down into the court so it bounces high off the back glass, or at the opponents’ feet.'},
+  bajada:{me:[2.6,-7.6],partner:[-2.5,-7],opp:[[-2.3,2.4],[2.3,2.6]],hit:0,
+    inc:[[-2,2.4,1.2],[[2.9,-8.6,0],1.6],[[3,-10,2.3],0.5],['C',0.55]], out:[[[0.2,3.4,0],0.8],[[0,4.8,0.3],0.3]],
+    when:'A high ball has bounced and come off your back glass high enough to hit above shoulder height. Instead of defending with a lob, attack it on the way down.',
+    aim:'Low and fast through the middle or at the net players’ feet, then move forward to take the net.'},
+  ret:{me:[2.5,-8.3],partner:[-2.5,-6.5],opp:[[-2.5,7.4],[2.5,2.8]],hit:0,
+    inc:[[-2.2,7.4,0.6],[[2,-5.2,0],1.0],['C',0.45]], out:[[[-1.8,4.5,0],0.85],[[-2,6,0.3],0.3]],
+    when:'Every time the opponents serve to you. Stand a metre or two in front of your back glass and let the serve bounce, or play it after it comes off the glass.',
+    aim:'Low and cross-court at the server’s feet as they run in, or a lob over the net player. Avoid giving the net player an easy volley.'},
+  drop:{me:[2.4,-2.2],partner:[-2.4,-2.6],opp:[[2.4,8.4],[-2.4,8.6]],hit:1,
+    inc:[[-2.1,8.6,0.8],['C',1.0]], out:[[[1.8,1,0],0.75],[[1.7,1.6,0.12],0.3]],
+    when:'You are at the net, both opponents are deep at the back, and the ball comes to you slowly enough to control. The drop shot makes them sprint forward.',
+    aim:'Just over the net, as short and low as possible, with backspin so it barely bounces.'},
+  half:{me:[2.4,-4.8],partner:[-2.4,-4.8],opp:[[2.3,2.8],[-2.3,2.8]],hit:1,
+    inc:[[-2,2.8,1],[[2.95,-3.6,0],0.6],['C',0.12]], out:[[[0,6.5,0],1.0],[[0,8.2,0.35],0.3]],
+    when:'The ball lands right at your feet, usually when you are moving forward to the net and get caught in the middle of the court.',
+    aim:'Back deep and low through the middle. Do not go for a winner: get the ball back and keep moving forward.'},
+  fwall:{me:[2.6,-7.6],partner:[-2.5,-7.6],opp:[[2.3,2.6],[-2.3,2.6]],hit:1,
+    inc:[[-2,2.6,1.1],[[2.8,-8.4,0],0.85],[[2.9,-10,1.3],0.25],['C',0.6]], out:[[[0.3,3.2,0],0.85],[[0.3,4.5,0.3],0.3]],
+    when:'The ball has bounced deep on your forehand side and will come off your back glass. One of the most common shots in padel: let it come off the glass instead of rushing it.',
+    aim:'Against opponents at the net, a lob over them or a low ball through the middle at their feet.'},
+  bwall:{me:[-2.6,-7.6],partner:[2.5,-7.6],opp:[[2.3,2.6],[-2.3,2.6]],hit:0,
+    inc:[[2,2.6,1.1],[[-2.8,-8.4,0],0.85],[[-2.9,-10,1.3],0.25],['C',0.6]], out:[[[0,3.2,0],0.85],[[0,4.5,0.3],0.3]],
+    when:'The ball has bounced deep on your backhand side and will come off your back glass.',
+    aim:'A lob over the net players, or low through the middle at their feet.'},
+  dwall:{me:[3,-7.8],partner:[-2.5,-7.5],opp:[[2.3,2.6],[-2.3,2.6]],hit:1,
+    inc:[[-2,2.6,1.1],[[3.6,-8.6,0],0.9],[[4,-10,1.2],0.25],[[5,-9,1.4],0.3],['C',0.55]], out:[[[-1,8.4,0],2.1],[[-1,10,1.5],0.35]],
+    when:'The ball goes into your back corner and comes off two glasses, the back glass then the side glass (or the other way round).',
+    aim:'Usually a lob, high and deep, to push the opponents off the net while you recover your position.'},
+  x3:{me:[2.5,-2.2],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
+    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[0.5,3.4,0],0.32],[[0.3,10,4.6],0.75],[[0.2,11.3,3.9],0.25]],
+    when:'You are close to the net and the lob is short enough to hit hard and flat from above your head. Only go for it when you are sure, because a failed x3 sits up for the opponents.',
+    aim:'Steeply down into the court around the service line, so the bounce is high enough to leave the court over the back wall.'},
+  x4:{me:[0.8,-2.4],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
+    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[3,2.4,0],0.3],[[5,5.2,3.8],0.45],[[5.7,6.2,3.4],0.2]],
+    when:'A short lob near the middle of the court, close to the net. You smash it hard with an angle so the ball leaves the court over the side wall.',
+    aim:'Down and angled towards the side wall, bouncing between the net and the service line.'},
+  rulo:{me:[2.5,-3.2],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
+    inc:[[-2.1,7.5,0.8],['C',1.9]], out:[[[3.5,7,0],0.75],[[3.7,10,2.2],0.35]],
+    when:'You are at the net with a lob you can attack, but it is not short enough for a flat smash. The topspin makes the ball kick awkwardly off the back glass.',
+    aim:'Deep towards the corner, so the ball kicks high off the back glass or into the fence.'},
+  gancho:{me:[2.6,-3],partner:[-2.5,-3],opp:[[-2.4,7.5],[2.4,7.8]],hit:0,
+    inc:[[-2.1,7.5,0.8],['C',1.6]], out:[[[-0.5,6,0],0.55],[[-0.6,8.5,0.7],0.3]],
+    when:'A high ball comes to your forehand side at the net and there is no time to turn sideways for a bandeja. The gancho is a quick hooking shot from beside your head.',
+    aim:'Into the middle or at the opponents’ feet, fast and low.'},
+  contra:{me:[2.4,-8],partner:[-2.5,-6.5],opp:[[2.3,2.6],[-2.3,2.6]],hit:1,aimAt:1,
+    inc:[[-2,2.6,1.1],[[2.6,-6.6,0],0.85],['C',0.5]], out:[[[2.6,-10,2.6],0.25],[[2,6.5,0],2.0],[[2,8,1],0.3]],
+    when:'A last resort: the ball has passed you and you cannot let it come off the glass or reach it any other way, so you hit it into your own back glass and it rebounds over the net.',
+    aim:'Up into your own back glass, hard and high enough that it carries over the net, ideally as a lob over the net players.'}
+};
+function moveJ(J,rot,off){
+  const o={s:J.s};
+  for(const k in J){ const v=J[k]; if(!Array.isArray(v)) continue; const r=rot?[-v[0],-v[1],v[2]]:v;
+    o[k]=(k==='top'||k==='face'||k==='hf')?r:[r[0]+off[0],r[1]+off[1],r[2]]; }
+  return o;
+}
+let sitCache=null;
+function sitData(){
+  const D=techData(), pl=player();
+  if(sitCache&&sitCache.key===D.key) return sitCache;
+  const Sd=SIT[S.shot], mx=p=>[p[0]*pl.hs,p[1],p[2]||0];
+  const me=[Sd.me[0]*pl.hs,Sd.me[1],0], C=V.add(me,D.C);
+  const segs=[]; let Tin=0;
+  if(Sd.inc){ let a=mx(Sd.inc[0]); for(let i=1;i<Sd.inc.length;i++){ const [p,T]=Sd.inc[i], b=p==='C'?C:mx(p); segs.push({a,b,T,t0:Tin}); Tin+=T; a=b; } }
+  const outs=[]; let Tout=0, a=C;
+  for(const [p,T] of Sd.out){ const b=mx(p); outs.push({a,b,T,t0:Tout}); Tout+=T; a=b; }
+  const lead=Math.max(Tin,D.tc), offset=lead-D.tc; // the swing starts so that contact meets the ball
+  const ready=b=>Object.assign({rflift:0,lflift:0,lfz:0,rfz:0,bend:0,el:null,le:null},b);
+  const others=[{pos:mx(Sd.partner),rot:false,role:'partner'}].concat(Sd.opp.map((o,i)=>({pos:mx(o),rot:true,role:i===Sd.hit?'hitter':'opp'})));
+  for(const o of others) o.J=moveJ(techPlace(techSkeleton(ready(Math.abs(o.pos[1])<5?NETREADY:READY)),{H:1.78,hs:1}),o.rot,o.pos);
+  sitCache={key:D.key,me,C,segs,outs,Tin,Tout,lead,offset,end:lead+Math.max(Tout,D.end-D.tc)+0.8,target:mx(Sd.out[Sd.aimAt||0][0]),others,Sd};
+  return sitCache;
+}
+function sitBall(Q,D,s){
+  if(s<Q.lead){
+    if(!Q.segs.length){ const b=techBall(D,s-Q.offset); return b?V.add(Q.me,b):null; } // serve: your own drop and bounce
+    const u=s-(Q.lead-Q.Tin); if(u<0) return Q.segs[0].a;
+    for(const g of Q.segs) if(u<=g.t0+g.T) return ballistic(g.a,g.b,g.T,u-g.t0);
+    return Q.C;
+  }
+  const u=s-Q.lead;
+  for(const g of Q.outs) if(u<=g.t0+g.T) return ballistic(g.a,g.b,g.T,u-g.t0);
+  return null;
+}
+
+const TS={t:0, playing:!matchMedia('(prefers-reduced-motion: reduce)').matches, speed:0.3, last:null, visible:true, phase:-1, view:'court'};
+const techOrbit=makeOrbit($('tech3d'),{yaw:0.75,pitch:0.2,dist:4.4,target:[0,0.25,0.95],min:1.5,max:40,f:1.15},()=>drawTech());
 function techCam(){
   const T=TECH[S.shot], pl=player(), s=pl.H/1.75;
-  techOrbit.setDef({yaw:T.cam.yaw*pl.hs,pitch:0.16,dist:3.7*s,target:[0,0.25*s,T.cam.z*s]});
+  if(TS.view==='court') techOrbit.setDef({yaw:0.22*pl.hs,pitch:0.6,dist:15.5,target:[0,-1.1,0]});
+  else techOrbit.setDef({yaw:T.cam.yaw*pl.hs,pitch:0.16,dist:3.7*s,target:[0,0.25*s,T.cam.z*s]});
 }
+const techOffset=()=>TS.view==='court'?sitData().offset:0;
+const techPoseTime=()=>clamp(TS.t-techOffset(),0,techData().end);
 function loadTech(){
-  TS.t=0; TS.last=null; TS.phase=-1; techCam();
-  const D=techData(), T=TECH[S.shot];
+  TS.last=null; TS.phase=-1; techCam();
+  const D=techData(), T=TECH[S.shot], Q=sitData();
   $('techTitle').textContent=`How to hit it: ${SHOTS[S.shot].label}`;
+  $('techWhen').innerHTML=`<p><b>When to play it</b>${Q.Sd.when}</p><p><b>Aim</b>${Q.Sd.aim}</p>`;
   $('techPhases').innerHTML=D.phases.map((p,n)=>`<li><button type="button" data-t="${p.t}"><span class="n">${n+1}</span><span><b>${p.name}</b><span class="c">${T.cues[p.name]||''}</span></span></button></li>`).join('');
-  if(!TS.playing){ TS.t=D.tc; }
+  for(const x of $('techView').children) x.setAttribute('aria-pressed',String(x.dataset.v===TS.view));
+  TS.t=TS.playing?0:techOffset()+D.tc;
   $('techPlay').textContent=TS.playing?'Pause':'Play';
   drawTech(); markPhase(true); if(TS.playing) kick();
 }
 function markPhase(force){
-  const D=techData(); let k=0; D.phases.forEach((p,n)=>{ if(TS.t>=p.t-1e-6) k=n; });
+  const D=techData(), pt=techPoseTime(); let k=0; D.phases.forEach((p,n)=>{ if(pt>=p.t-1e-6) k=n; });
   if(k===TS.phase&&!force) return; TS.phase=k;
   [...$('techPhases').querySelectorAll('button')].forEach((b,n)=>{ if(n===k) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
 }
 function stepTech(ts){
-  const D=techData();
   if(TS.last==null) TS.last=ts;
   TS.t+=Math.min(0.1,(ts-TS.last)/1000)*TS.speed; TS.last=ts;
-  if(TS.t>D.end+0.6) TS.t=0;
+  if(TS.t>(TS.view==='court'?sitData().end:techData().end+0.6)) TS.t=0;
   drawTech(); markPhase(false);
+}
+/* One player figure, drawn back to front with everything else in prims. */
+function pushFigure(prims,ctx,vw,K,J,role){
+  const s=J.s, opp=role==='hitter'||role==='opp';
+  const fg=opp?(K.dark?'#F0A39B':'#A6463F'):(K.dark?'#C9D6E2':'#2B4054'), arm=opp?fg:K.court, alpha=role==='partner'?0.55:1;
+  const torso=opp?(K.dark?'rgba(240,163,155,.75)':'rgba(166,70,63,.75)'):(K.dark?'rgba(201,214,226,.85)':'rgba(43,64,84,.85)');
+  const lw=(wd,z)=>Math.max(role==='me'||role==='close'?2:1.5,wd*s*vw.F/Math.max(NEAR,z));
+  const limb=(a,b,col,wd)=>prims.push({z:camZ(vw,lerp3(a,b,0.5)),d:()=>{ const za=camZ(vw,a), zb=camZ(vw,b); if(Math.max(za,zb)<NEAR) return; ctx.globalAlpha=alpha; ctx.strokeStyle=col; ctx.lineWidth=lw(wd,(za+zb)/2); ctx.lineCap='round'; ctx.beginPath(); segTo(ctx,vw,a,b); ctx.stroke(); ctx.globalAlpha=1; }});
+  limb(J.lH,J.lK,fg,0.13); limb(J.lK,J.lA,fg,0.1); limb(J.rH,J.rK,fg,0.13); limb(J.rK,J.rA,fg,0.1);
+  const toe=a=>[a[0]+J.hf[0]*0.17*s,a[1]+J.hf[1]*0.17*s,0.03*s];
+  limb(J.lA,toe(J.lA),fg,0.08); limb(J.rA,toe(J.rA),fg,0.08);
+  limb(J.lS,J.lE,fg,0.09); limb(J.lE,J.lW,fg,0.08);
+  limb(J.rS,J.rE,arm,0.09); limb(J.rE,J.rW,arm,0.08);
+  limb(J.neck,J.head,fg,0.07);
+  prims.push({z:camZ(vw,lerp3(J.pel,J.neck,0.5)),d:()=>{ ctx.globalAlpha=alpha; ctx.fillStyle=torso; ctx.beginPath(); if(polyTo(ctx,vw,[J.lH,J.rH,J.rS,J.lS])){ ctx.fill(); ctx.lineJoin='round'; ctx.strokeStyle=fg; ctx.lineWidth=lw(0.08,camZ(vw,J.pel)); ctx.stroke(); } ctx.globalAlpha=1; }});
+  prims.push({z:camZ(vw,J.head),d:()=>{ ctx.globalAlpha=alpha; ctx.fillStyle=K.surface; ctx.strokeStyle=fg; ctx.lineWidth=role==='close'?2.5:1.5; if(dot3(ctx,vw,J.head,SK.headR*s,role==='close'?4:2.5)){ ctx.fill(); ctx.stroke(); } ctx.globalAlpha=1; }});
+  prims.push({z:camZ(vw,lerp3(J.rW,J.rk,0.5)),d:()=>{ ctx.globalAlpha=alpha; drawRacket(ctx,vw,K,J.rW,J.top,J.face); ctx.globalAlpha=1; }});
+}
+function pushBall(prims,ctx,vw,K,ball,minPx){
+  prims.push({z:camZ(vw,ball),d:()=>{ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1; if(dot3(ctx,vw,ball,BALL_R*1.5,minPx)){ ctx.fill(); ctx.stroke(); } }});
+}
+// a small label; labels already placed are kept clear by moving the new one down
+function tag(ctx,vw,K,p,txt,col,placed,align){
+  if(camZ(vw,p)<NEAR) return; const q=vw.proj(p);
+  ctx.font='600 11px Inter, system-ui, sans-serif'; const tw=ctx.measureText(txt).width+10, th=15;
+  let x=align==='right'?q.x-tw:align==='left'?q.x:q.x-tw/2, y=align?q.y-th/2:q.y-th-1;
+  if(placed){ for(let k=0;k<6&&placed.some(r=>x<r.x+r.w&&x+tw>r.x&&y<r.y+r.h&&y+th>r.y);k++) y+=th+2; placed.push({x,y,w:tw,h:th}); }
+  ctx.fillStyle=K.surface; ctx.globalAlpha=0.88; ctx.fillRect(x,y,tw,th); ctx.globalAlpha=1;
+  ctx.fillStyle=col||K.fg; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(txt,x+5,y+th/2+0.5);
+}
+function stepLabel(ctx,K,D){
+  const pt=techPoseTime(); let pi=0; D.phases.forEach((q,n)=>{ if(pt>=q.t-1e-6) pi=n; }); const ph=D.phases[pi]; if(!ph) return;
+  ctx.font='600 14px Inter, system-ui, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top';
+  const txt=`${pi+1} · ${ph.name}`, tw=ctx.measureText(txt).width;
+  ctx.fillStyle=K.surface; ctx.globalAlpha=0.9; ctx.fillRect(8,8,tw+16,26); ctx.globalAlpha=1; ctx.fillStyle=K.fg; ctx.fillText(txt,16,13);
 }
 function drawTech(){
   const c=$('tech3d'); if(!c||c.offsetParent===null) return;
   const size=fitCanvas(c), {ctx,w,h}=size; if(!ctx) return;
-  const K=cols(), vw=makeView(techOrbit.cam,w,h), D=techData(), t=Math.min(TS.t,D.end), J=D.at(t), s=J.s;
+  const K=cols(), vw=makeView(techOrbit.cam,w,h), D=techData();
   ctx.clearRect(0,0,w,h);
+  if(TS.view==='court') drawSituation(ctx,vw,K,D,w,h); else drawMove(ctx,vw,K,D,w,h);
+  stepLabel(ctx,K,D);
+}
+let lastCap=null;
+function setCap(t){ if(t!==lastCap){ lastCap=t; $('techCap').textContent=t; } }
+function drawMove(ctx,vw,K,D,w,h){
+  setCap('');
+  const t=Math.min(TS.t,D.end), J=D.at(t), s=J.s;
   // floor and the direction of the net
   ctx.strokeStyle=K.line; ctx.lineWidth=1; ctx.beginPath();
   for(let g=-1.5;g<=1.5+1e-6;g+=0.5) segTo(ctx,vw,[g,-1.5,0],[g,2,0]);
@@ -1532,45 +1915,60 @@ function drawTech(){
   ctx.stroke();
   ctx.strokeStyle=K.muted; ctx.lineWidth=2; ctx.beginPath(); segTo(ctx,vw,[0,1.6,0],[0,2.4,0]); segTo(ctx,vw,[0,2.4,0],[-0.12,2.22,0]); segTo(ctx,vw,[0,2.4,0],[0.12,2.22,0]); ctx.stroke();
   if(camZ(vw,[0,2.65,0])>NEAR){ const q=vw.proj([0,2.65,0]); ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('To the net',clamp(q.x,36,w-36),clamp(q.y,10,h-10)); }
+  if(D.T.glass!=null){ const gy=D.T.glass*s; ctx.fillStyle=K.dark?'rgba(150,200,240,.10)':'rgba(120,170,215,.18)'; ctx.strokeStyle=K.dark?'rgba(170,210,245,.55)':'rgba(60,110,160,.6)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); if(polyTo(ctx,vw,[[-1.6,gy,0],[1.6,gy,0],[1.6,gy,2.6],[-1.6,gy,2.6]])){ ctx.fill(); ctx.stroke(); }
+    if(camZ(vw,[0,gy,2.75])>NEAR){ const q=vw.proj([0,gy,2.75]); ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText('Back glass',q.x,q.y); } }
   ctx.fillStyle='rgba(0,0,0,.14)'; ctx.beginPath(); if(polyTo(ctx,vw,ring3([J.pel[0],J.pel[1],0.002],0.32*s,20))) ctx.fill();
   // racket head path: whole move faint, the last moment bold, coloured by speed
   const P=D.path, vmax=D.vmax||1;
   ctx.lineCap='round'; ctx.globalAlpha=0.3; ctx.lineWidth=2;
-  for(let i=1;i<P.length;i+=1){ ctx.strokeStyle=rampCol(P[i].v,vmax); ctx.beginPath(); segTo(ctx,vw,P[i-1].p,P[i].p); ctx.stroke(); }
+  for(let i=1;i<P.length;i++){ ctx.strokeStyle=rampCol(P[i].v,vmax); ctx.beginPath(); segTo(ctx,vw,P[i-1].p,P[i].p); ctx.stroke(); }
   ctx.globalAlpha=1; ctx.lineWidth=4;
   for(let i=1;i<P.length;i++){ if(P[i].t>t) break; if(P[i].t<t-0.28) continue; ctx.strokeStyle=rampCol(P[i].v,vmax); ctx.beginPath(); segTo(ctx,vw,P[i-1].p,P[i].p); ctx.stroke(); }
-  // body, racket and ball, drawn back to front
-  const fg=K.dark?'#C9D6E2':'#2B4054', arm=K.court, prims=[];
-  const limb=(a,b,col,wd)=>prims.push({z:camZ(vw,lerp3(a,b,0.5)),d:()=>{ const za=camZ(vw,a), zb=camZ(vw,b); if(Math.max(za,zb)<NEAR) return; ctx.strokeStyle=col; ctx.lineWidth=Math.max(2,wd*s*vw.F/Math.max(NEAR,(za+zb)/2)); ctx.lineCap='round'; ctx.beginPath(); segTo(ctx,vw,a,b); ctx.stroke(); }});
-  limb(J.lH,J.lK,fg,0.13); limb(J.lK,J.lA,fg,0.1); limb(J.rH,J.rK,fg,0.13); limb(J.rK,J.rA,fg,0.1);
-  const toe=a=>[a[0]+J.hf[0]*0.17*s,a[1]+J.hf[1]*0.17*s,0.03*s];
-  limb(J.lA,toe(J.lA),fg,0.08); limb(J.rA,toe(J.rA),fg,0.08);
-  limb(J.lS,J.lE,fg,0.09); limb(J.lE,J.lW,fg,0.08);
-  limb(J.rS,J.rE,arm,0.09); limb(J.rE,J.rW,arm,0.08);
-  limb(J.neck,J.head,fg,0.07);
-  prims.push({z:camZ(vw,lerp3(J.pel,J.neck,0.5)),d:()=>{ ctx.fillStyle=K.dark?'rgba(201,214,226,.85)':'rgba(43,64,84,.85)'; ctx.beginPath(); if(polyTo(ctx,vw,[J.lH,J.rH,J.rS,J.lS])){ ctx.fill(); ctx.lineJoin='round'; ctx.strokeStyle=fg; ctx.lineWidth=Math.max(2,0.08*s*vw.F/Math.max(NEAR,camZ(vw,J.pel))); ctx.stroke(); } }});
-  prims.push({z:camZ(vw,J.head),d:()=>{ ctx.fillStyle=K.surface; ctx.strokeStyle=fg; ctx.lineWidth=2.5; if(dot3(ctx,vw,J.head,SK.headR*s,4)){ ctx.fill(); ctx.stroke(); } }});
-  prims.push({z:camZ(vw,lerp3(J.rW,J.rk,0.5)),d:()=>drawRacket(ctx,vw,K,J.rW,J.top,J.face)});
-  const ball=techBall(D,TS.t);
-  if(ball) prims.push({z:camZ(vw,ball),d:()=>{ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1; if(dot3(ctx,vw,ball,BALL_R*1.5,4)){ ctx.fill(); ctx.stroke(); } }});
+  const prims=[]; pushFigure(prims,ctx,vw,K,J,'close');
+  const ball=techBall(D,TS.t); if(ball) pushBall(prims,ctx,vw,K,ball,4);
   prims.sort((a,b)=>b.z-a.z).forEach(p=>p.d());
-  // contact marker
   if(Math.abs(TS.t-D.tc)<0.06){ ctx.strokeStyle=K.ball; ctx.lineWidth=3; if(dot3(ctx,vw,D.C,0.09,10)) ctx.stroke(); }
-  // step label
-  let pi=0; D.phases.forEach((q,n)=>{ if(TS.t>=q.t-1e-6) pi=n; }); const ph=D.phases[pi];
-  if(ph){ ctx.font='600 14px Inter, system-ui, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top'; const txt=`${pi+1} · ${ph.name}`, tw=ctx.measureText(txt).width;
-    ctx.fillStyle=K.surface; ctx.globalAlpha=0.9; ctx.fillRect(8,8,tw+16,26); ctx.globalAlpha=1; ctx.fillStyle=K.fg; ctx.fillText(txt,16,13); }
+}
+function drawSituation(ctx,vw,K,D,w,h){
+  const Q=sitData(), s=TS.t, pt=clamp(s-Q.offset,0,D.end), J=moveJ(D.at(pt),false,Q.me);
+  drawCourtStatic(ctx,vw,K);
+  // target zone
+  ctx.fillStyle=K.good; ctx.globalAlpha=0.28; ctx.beginPath(); if(polyTo(ctx,vw,ring3([Q.target[0],Q.target[1],0.006],0.7,32))) ctx.fill();
+  ctx.globalAlpha=1; ctx.strokeStyle=K.good; ctx.lineWidth=2.5; ctx.stroke();
+  // the ball's whole route, faint: how it comes to you, then your shot
+  const route=(list,col)=>{ ctx.strokeStyle=col; ctx.setLineDash([5,5]); ctx.lineWidth=1.5; ctx.globalAlpha=0.75; ctx.beginPath();
+    for(const g of list){ let prev=g.a; for(let k=1;k<=24;k++){ const q=ballistic(g.a,g.b,g.T,g.T*k/24); segTo(ctx,vw,prev,q); prev=q; } }
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; };
+  route(Q.segs,K.dark?'#F0A39B':'#A6463F'); route(Q.outs,K.ball);
+  // the ball's last moments, bold
+  const trail=[]; for(let u=Math.max(0,s-0.3);u<=s+1e-6;u+=0.02){ const b=sitBall(Q,D,u); if(b) trail.push(b); }
+  if(trail.length>1){ ctx.lineCap='round'; ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=4.5; ctx.beginPath(); pathTo(ctx,vw,trail); ctx.stroke();
+    ctx.strokeStyle=K.ball; ctx.lineWidth=2.5; ctx.beginPath(); pathTo(ctx,vw,trail); ctx.stroke(); }
+  // players and ball, back to front
+  const ball=sitBall(Q,D,s);
+  for(const F of [J,...Q.others.map(o=>o.J)]){ ctx.fillStyle='rgba(0,0,0,.16)'; ctx.beginPath(); if(polyTo(ctx,vw,ring3([F.pel[0],F.pel[1],0.003],0.3,16))) ctx.fill(); }
+  if(ball){ ctx.fillStyle='rgba(0,0,0,.25)'; if(dot3(ctx,vw,[ball[0],ball[1],0.004],0.06,2)) ctx.fill(); }
+  const prims=[]; pushFigure(prims,ctx,vw,K,J,'me'); for(const o of Q.others) pushFigure(prims,ctx,vw,K,o.J,o.role);
+  if(ball) pushBall(prims,ctx,vw,K,ball,3.5);
+  prims.sort((a,b)=>b.z-a.z).forEach(p=>p.d());
+  if(Math.abs(pt-D.tc)<0.06){ ctx.strokeStyle=K.ball; ctx.lineWidth=3; if(dot3(ctx,vw,Q.C,0.12,9)) ctx.stroke(); }
+  // labels
+  const oc=K.dark?'#F0A39B':'#A6463F', above=F=>V.add(F.head,[0,0,0.25]);
+  const placed=[];
+  tag(ctx,vw,K,above(J),'You',null,placed);
+  for(const o of Q.others) if(o.role!=='opp') tag(ctx,vw,K,above(o.J),o.role==='partner'?'Partner':'Opponent',o.role==='partner'?K.muted:oc,placed);
+  { const sd=Q.me[0]>=Q.target[0]?-1:1; // on the side of the circle away from you
+    tag(ctx,vw,K,[Q.target[0]+sd*0.85,Q.target[1],0],'Aim here',K.good,placed,sd<0?'right':'left'); }
+  setCap(s<Q.lead?(Q.segs.length?'The opponent plays the ball to you.':'You bounce the ball to serve.'):`Your ${SHOTS[S.shot].label.toLowerCase()} to the target.`);
 }
 
 /* ---------- views on/off ---------- */
 function refreshPathViews(){
-  const on=$('pathMode').checked;
-  $('view3dCard').hidden=!on; $('courtCard').hidden=!on;
-  if(!on){ S.anim=null; $('playBtn').textContent='Replay'; return; }
   $('twVal').textContent=`${$('tw').value} cm`;
   updateCourtCard(); drawPath3d(); redrawCourt();
 }
-function redrawAll(){ COL=null; renderResult(); refreshPathViews(); drawTech(); if($('axisMode').checked&&!S.running) drawLive3(); }
+function redrawAll(){ COL=null; renderResult(); refreshPathViews(); drawTech(); }
 async function wake(on){
   try{
     if(on&&'wakeLock' in navigator&&!S.wake){ S.wake=await navigator.wakeLock.request('screen'); S.wake.addEventListener('release',()=>{ S.wake=null; }); }
@@ -1579,26 +1977,24 @@ async function wake(on){
 }
 
 /* ---------- wiring ---------- */
+const SHOT_GROUPS=[['Serve and return',['serve','ret']],['From the back',['forehand','backhand','lob','chiquita']],
+  ['Off the glass',['fwall','bwall','dwall','bajada','contra']],['At the net',['volley','bvolley','half','drop']],
+  ['Overheads',['bandeja','vibora','smash','rulo','gancho','x3','x4']]];
 function buildShots(){
-  $('shots').innerHTML=Object.entries(SHOTS).map(([k,v])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===S.shot}">${v.label}</button>`).join('');
+  $('shots').innerHTML=SHOT_GROUPS.map(([name,keys])=>`<div class="shotgrp"><span class="glab">${name}</span><div class="chips">${
+    keys.map(k=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===S.shot}">${SHOTS[k].label}</button>`).join('')}</div></div>`).join('');
 }
 $('shots').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]'); if(!b) return;
   S.shot=b.dataset.k;
-  for(const x of $('shots').children) x.setAttribute('aria-pressed',String(x.dataset.k===S.shot));
+  for(const x of $('shots').querySelectorAll('button[data-k]')) x.setAttribute('aria-pressed',String(x.dataset.k===S.shot));
   placeTick(); savePrefs(); loadTech();
-  if(!curRes()&&$('pathMode').checked) updateCourtCard();
+  if(!curRes()) updateCourtCard();
   if(!S.cap) setState(`${SHOTS[S.shot].label} selected. ${S.running?'Swing when you like.':'Press Start or tap Demo swing.'}`);
 });
 $('startBtn').addEventListener('click',()=>{ primeSpeech(); S.running?stopSession():startSession(); });
 $('demoBtn').addEventListener('click',startDemo);
-$('axisMode').addEventListener('change',()=>{ $('axisLive').hidden=!$('axisMode').checked; savePrefs(); renderResult(); drawLive3(); kick(); });
-$('pathMode').addEventListener('change',()=>{ savePrefs(); fitPathCam(); refreshPathViews(); });
-$('neutralBtn').addEventListener('click',()=>{
-  if(S.ori.b==null){ $('neutralTxt').textContent='No tilt data yet. Start a session, hold the phone in your ready position, then tap again.'; return; }
-  S.neutral={b:S.ori.b,g:S.ori.g}; savePrefs();
-  $('neutralTxt').textContent='Ready position saved. Tilt is now shown relative to it.'; renderResult();
-});
+$('pathDetails').addEventListener('toggle',()=>{ if($('pathDetails').open){ fitPathCam(); drawPath3d(); } });
 $('tw').addEventListener('input',()=>{ $('twVal').textContent=`${$('tw').value} cm`; savePrefs(); drawPath3d(); });
 $('resetView').addEventListener('click',()=>{ pathOrbit.reset(); fitPathCam(); drawPath3d(); });
 $('setTarget').addEventListener('click',()=>{
@@ -1643,16 +2039,14 @@ loadPrefs();
 buildShots(); placeTick();
 $('sens').value=S.sens; $('sensVal').textContent=`${S.sens.toFixed(1)}×`;
 for(const x of $('spd').children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
-$('axisLive').hidden=!$('axisMode').checked;
-if(S.neutral) $('neutralTxt').textContent='Ready position saved. Tilt is shown relative to it.';
 function playerSummary(){
   const c=S.pos, f=x=>x.toFixed(1);
-  $('playerTxt').textContent=`Starting contact heights from your height (m): forehand ${f(c.forehand.h)}, backhand ${f(c.backhand.h)}, volleys ${f(c.volley.h)}, lob ${f(c.lob.h)}, chiquita ${f(c.chiquita.h)}, serve ${f(c.serve.h)}, bandeja ${f(c.bandeja.h)}, víbora ${f(c.vibora.h)}, smash ${f(c.smash.h)}, bajada ${f(c.bajada.h)}. These also size the 3D player and the demo swings.`;
+  $('playerTxt').textContent=`Contact heights for every shot start from your height, for example forehand ${f(c.forehand.h)} m, volley ${f(c.volley.h)} m, half volley ${f(c.half.h)} m, bandeja ${f(c.bandeja.h)} m and smash ${f(c.smash.h)} m. Your height and hand also size and mirror the 3D player and the demo swings.`;
 }
 function playerChanged(){
   savePrefs(); playerSummary(); techCam(); drawTech();
   if(S.anim){ S.anim=null; $('playBtn').textContent='Replay'; }
-  if($('pathMode').checked){ updateCourtCard(); drawCourt(); }
+  updateCourtCard(); drawCourt();
 }
 function setHeight(raw,commit){
   let v=parseFloat(raw);
@@ -1677,7 +2071,7 @@ for(const x of $('hand').children) x.setAttribute('aria-pressed',String(x.datase
 $('heightIn').value=S.height; playerSummary();
 $('techPlay').addEventListener('click',()=>{
   TS.playing=!TS.playing; TS.last=null; $('techPlay').textContent=TS.playing?'Pause':'Play';
-  if(TS.playing){ if(TS.t>techData().end) TS.t=0; kick(); }
+  if(TS.playing){ if(TS.t>(TS.view==='court'?sitData().end:techData().end)) TS.t=0; kick(); }
 });
 $('techSpd').addEventListener('click',e=>{
   const b=e.target.closest('button[data-s]'); if(!b) return;
@@ -1686,11 +2080,15 @@ $('techSpd').addEventListener('click',e=>{
 $('techPhases').addEventListener('click',e=>{
   const b=e.target.closest('button[data-t]'); if(!b) return;
   TS.playing=false; TS.last=null; $('techPlay').textContent='Play';
-  TS.t=+b.dataset.t; drawTech(); markPhase(true);
+  TS.t=+b.dataset.t+techOffset(); drawTech(); markPhase(true);
+});
+$('techView').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-v]'); if(!b||b.dataset.v===TS.view) return;
+  TS.view=b.dataset.v; savePrefs(); loadTech();
 });
 try{ new IntersectionObserver(es=>{ for(const en of es){ TS.visible=en.isIntersecting; TS.last=null; if(TS.visible&&TS.playing) kick(); } }).observe($('techCard')); }catch(e){}
 loadTech();
-renderHist(); refreshPathViews(); if($('axisMode').checked) drawLive3();
+renderHist(); refreshPathViews();
 </script>
 </body>
 </html>
