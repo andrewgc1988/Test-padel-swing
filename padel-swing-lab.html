@@ -138,6 +138,28 @@ button:disabled{opacity:.45;cursor:default}
 .shotgrp .glab{display:block;font-size:13px;color:var(--muted)}
 .shotgrp .chips{margin-top:6px}
 #view3dCard .hd{margin-bottom:4px}
+.fsbtn{margin-left:auto;align-self:flex-start;min-height:40px;font-size:13px;padding:0 12px}
+.hd .row{gap:8px;flex-wrap:nowrap}
+/* full screen review */
+.fs{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.fs[hidden]{display:none}
+body.fs-open{overflow:hidden}
+.fs-bar{display:flex;align-items:center;gap:6px;padding:8px 10px}
+.fs-head{flex:1;min-width:0}
+.fs-head h2{font-size:14px}
+.fs-info{margin:-4px 10px 8px;font-size:14px;color:var(--fg)}
+.fs-bar button{min-height:44px;padding:0 12px;font-size:14px;flex:none}
+#fsPrev,#fsNext{font-size:22px;line-height:1;padding:0 12px}
+.fs-grid{flex:1;min-height:0;display:grid;gap:8px;padding:0 8px 8px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,0.75fr) minmax(0,1.1fr) minmax(0,1.5fr)}
+@media (orientation:landscape){
+  .fs-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:minmax(0,0.85fr) minmax(0,1.15fr)}
+  .fs-court{grid-column:2;grid-row:1/span 2}
+}
+.fs-panel{position:relative;min-height:0;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.fs-panel h3{position:absolute;z-index:1;top:8px;left:10px;margin:0;font:600 12px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);pointer-events:none}
+.fs-panel canvas{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#fsPath,#fsCourt{touch-action:none;cursor:grab}
 .unit{display:flex;align-items:center;gap:8px}
 .unit input{font:inherit;width:110px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;font-variant-numeric:tabular-nums}
 .unit span{color:var(--muted)}
@@ -205,7 +227,7 @@ button:disabled{opacity:.45;cursor:default}
   </section>
 
   <section class="card" id="courtCard">
-    <div class="hd"><h2>Court replay</h2><button id="playBtn" type="button">Replay</button></div>
+    <div class="hd"><h2>Court replay</h2><div class="row"><button id="fsOpen" type="button">Full screen</button><button id="playBtn" type="button">Replay</button></div></div>
     <canvas id="court3d" aria-label="Padel court with net, racket and ball"></canvas>
     <p id="shotTxt" style="margin:12px 0 0"></p>
     <div class="chips" id="spd" role="group" aria-label="Replay speed">
@@ -257,6 +279,22 @@ button:disabled{opacity:.45;cursor:default}
     </div>
   </details>
 </main>
+
+<div id="fs" class="fs" hidden role="dialog" aria-modal="true" aria-labelledby="fsTitle">
+  <div class="fs-bar">
+    <div class="fs-head"><h2 id="fsTitle">Swing review</h2></div>
+    <button id="fsPrev" type="button" aria-label="Previous swing">‹</button>
+    <button id="fsNext" type="button" aria-label="Next swing">›</button>
+    <button id="fsPlay" type="button">Replay</button>
+    <button id="fsClose" type="button">Close</button>
+  </div>
+  <p id="fsInfo" class="fs-info"></p>
+  <div class="fs-grid">
+    <section class="fs-panel fs-chart"><h3>Speed and smoothness</h3><canvas id="fsTrace" aria-label="Racket speed through the swing, with each separate push numbered"></canvas></section>
+    <section class="fs-panel fs-path"><h3>3D swing path</h3><canvas id="fsPath" aria-label="3D path of your hand through the swing, coloured by speed"></canvas></section>
+    <section class="fs-panel fs-court"><h3>Court replay</h3><canvas id="fsCourt" aria-label="Court replay with racket, ball and predicted landing"></canvas></section>
+  </div>
+</div>
 
 <script>
 /*ANALYSIS_START*/
@@ -915,7 +953,7 @@ function frame(ts){
     more=more||S.running||S.shown>0.5;
   }
   if(S.anim){ drawCourt(ts); more=true; }
-  if(TS.playing&&TS.visible){ stepTech(ts); more=true; }
+  if(TS.playing&&TS.visible&&!FS.open){ stepTech(ts); more=true; }
   if(more) requestAnimationFrame(frame); else rafOn=false;
 }
 function updateMeter(){
@@ -932,7 +970,7 @@ function addResult(r,demo){
   r.result=outcomeWords(r);
   setState(`${SHOTS[r.shot].label}: ${r.score}. ${r.result?r.result+'. ':''}${r.tips[0][0]}`);
   renderResult(); renderHist();
-  fitPathCam(); refreshPathViews(); play();
+  fitPathCam(); fitPathCam(fsPathOrbit); refreshPathViews(); play();
   speak(r);
 }
 let speechReady=false;
@@ -967,7 +1005,7 @@ function renderResult(){
   const sh=SHOTS[r.shot], cls=v=>v>=0.8?'good':v>=0.5?'warn':'bad';
   const spMax=Math.max(2000,r.peak*1.1), duMax=Math.max(1000,sh.dur[1]*1.6,r.dur*1.1), pf=Math.round(r.peakFrac*100);
   const metric=(label,val,target,v,lo,hi,max,sc)=>`<div class="metric"><div class="l"><b>${label}: ${val}</b><span>${target}</span></div><div class="mtrack" aria-hidden="true"><div class="band" style="left:${lo/max*100}%;width:${(hi-lo)/max*100}%"></div><div class="dot ${cls(sc)}" style="left:${clamp(v/max,0,1)*100}%"></div></div></div>`;
-  let html=`<div class="score-line"><div class="score">${r.score}<small>/100</small></div><div class="verdict">${r.verdict}<span>${sh.label} · swing ${S.cur+1}${r.demo?' · demo':''}</span></div></div>`;
+  let html=`<div class="score-line"><div class="score">${r.score}<small>/100</small></div><div class="verdict">${r.verdict}<span>${sh.label} · swing ${S.cur+1}${r.demo?' · demo':''}</span></div><button type="button" class="fsbtn" data-fs>Full screen</button></div>`;
   html+=metric('Peak speed',`${fmt(r.peak)} °/s`,`target ${fmt(sh.speed[0])}–${fmt(sh.speed[1])}`,r.peak,sh.speed[0],sh.speed[1],spMax,r.sc.speed);
   html+=metric('Swing length',`${Math.round(r.dur)} ms`,`target ${sh.dur[0]}–${sh.dur[1]}`,r.dur,sh.dur[0],sh.dur[1],duMax,r.sc.dur);
   html+=metric('Speed peak',`${pf}% through`,'target 50–85%',pf,50,85,100,r.sc.timing);
@@ -977,11 +1015,22 @@ function renderResult(){
   el.innerHTML=html;
   drawTrace();
 }
-function drawTrace(){
-  const c=$('trace'), r=curRes(); if(!c||!r) return;
+const shown=c=>!!c&&c.getClientRects().length>0;
+// where each separate push of speed peaks, found the same way analyze() counts them
+function pushPeaks(r){
+  const g=r.gs, pk=r.peak, out=[]; let mx=g[r.si], mi=r.si, tr=null;
+  for(let k=r.si+1;k<=r.ei;k++){
+    if(tr===null){ if(g[k]>mx){ mx=g[k]; mi=k; } else if(g[k]<mx-0.12*pk){ out.push(mi); tr=g[k]; } }
+    else{ if(g[k]<tr) tr=g[k]; else if(g[k]>tr+0.12*pk&&g[k]>0.4*pk){ mx=g[k]; mi=k; tr=null; } }
+  }
+  if(tr===null) out.push(mi);
+  return out;
+}
+function drawTrace(c,big){
+  c=c||$('trace'); const r=curRes(); if(!shown(c)||!r) return;
   const {ctx,w,h}=fitCanvas(c); if(!ctx) return;
   const K=cols(), sh=SHOTS[r.shot], n=r.ts.length, T=r.ts[n-1]||1, top=Math.max(r.peak,sh.speed[1])*1.12;
-  const L=4,R=4,Tp=18,B=18, X=t=>L+t/T*(w-L-R), Y=v=>h-B-v/top*(h-Tp-B);
+  const L=big?10:4,R=big?10:4,Tp=big?44:18,B=big?20:18, X=t=>L+t/T*(w-L-R), Y=v=>h-B-v/top*(h-Tp-B);
   ctx.clearRect(0,0,w,h);
   ctx.fillStyle=K.band; ctx.fillRect(L,Y(sh.speed[1]),w-L-R,Y(sh.speed[0])-Y(sh.speed[1]));
   ctx.fillStyle=K.track; ctx.globalAlpha=0.7; ctx.fillRect(X(r.ts[r.si]),Tp,X(r.ts[r.ei])-X(r.ts[r.si]),h-Tp-B); ctx.globalAlpha=1;
@@ -989,9 +1038,18 @@ function drawTrace(){
   ctx.strokeStyle=K.court; ctx.lineWidth=2.5; ctx.lineJoin='round'; ctx.beginPath();
   r.gs.forEach((v,i)=>i?ctx.lineTo(X(r.ts[i]),Y(v)):ctx.moveTo(X(r.ts[i]),Y(v))); ctx.stroke();
   ctx.fillStyle=K.ball; ctx.strokeStyle=K.fg; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(X(r.ts[r.pi]),Y(r.peak),5,0,Math.PI*2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textBaseline='top'; ctx.textAlign='left'; ctx.fillText('°/s',L,1);
+  ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textBaseline='top'; ctx.textAlign='left'; ctx.fillText('°/s',L,big?Tp-14:1);
   ctx.textBaseline='bottom'; ctx.fillText('0 ms',L,h); ctx.textAlign='right'; ctx.fillText(`${Math.round(T)} ms`,w-R,h);
-  ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(`peak ${fmt(r.peak)}`,clamp(X(r.ts[r.pi]),40,w-40),Y(r.peak)-8);
+  if(!big){ ctx.textAlign='center'; ctx.textBaseline='bottom'; ctx.fillText(`peak ${fmt(r.peak)}`,clamp(X(r.ts[r.pi]),40,w-40),Y(r.peak)-8); return; }
+  { const px=X(r.ts[r.pi]), right=px<w-110; ctx.textAlign=right?'left':'right'; ctx.textBaseline='middle'; ctx.fillText(`peak ${fmt(r.peak)} °/s`,right?px+10:px-10,Y(r.peak)); }
+  // number each separate push when there is more than one
+  const pk=pushPeaks(r);
+  if(pk.length>1) pk.forEach((i,k)=>{ const x=X(r.ts[i]), y=Y(r.gs[i]);
+    ctx.fillStyle=K.warn; ctx.beginPath(); ctx.arc(x,y-14,9,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='700 11px Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(k+1),x,y-13.5); });
+  const smooth=r.bumps<=1, txt=smooth?'One smooth push':`${r.bumps} separate pushes`;
+  ctx.font='600 13px Inter, system-ui, sans-serif'; ctx.textAlign='right'; ctx.textBaseline='top'; ctx.fillStyle=smooth?K.good:K.warn; ctx.fillText(txt,w-10,8);
+  ctx.font=FONT; ctx.fillStyle=K.muted; ctx.fillText(`${Math.round(r.dur)} ms · peak ${Math.round(r.peakFrac*100)}% through`,w-10,26);
 }
 
 /* ---------- history ---------- */
@@ -1014,11 +1072,11 @@ function alignedPath(r){
   r._al={pts,sp,vmax:Math.max(...sp),shot:r.shot};
   return r._al;
 }
-function fitPathCam(){
-  const r=curRes(), a=r&&alignedPath(r); if(!a) return;
+function fitPathCam(orbit){
+  orbit=orbit||pathOrbit; const r=curRes(), a=r&&alignedPath(r); if(!a) return;
   let ext=0.3; for(const p of a.pts) ext=Math.max(ext,V.len(p));
   if(S.target) for(const p of S.target.pts) ext=Math.max(ext,V.len(p));
-  pathOrbit.cam.dist=clamp(ext*2.3+0.6,1.4,14);
+  orbit.cam.dist=clamp(ext*2.3+0.6,1.4,14);
 }
 function matchPct(cur,tgt,tw){
   let inside=0;
@@ -1037,13 +1095,14 @@ function drawTunnel(ctx,vw,size,tgt,tw,rmax,K){
   ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=0.33; ctx.drawImage(offCan,0,0); ctx.restore();
   ctx.strokeStyle=K.muted; ctx.globalAlpha=0.7; ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.beginPath(); pathTo(ctx,vw,tgt.pts); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
 }
-function drawPath3d(){
-  const c=$('view3d'); if(!c||c.offsetParent===null) return;
+function drawPath3d(c,orbit,inPage){
+  if(!c){ c=$('view3d'); orbit=pathOrbit; inPage=true; }
+  if(!shown(c)) return;
   const size=fitCanvas(c), {ctx,w,h}=size; if(!ctx) return;
-  const K=cols(), vw=makeView(pathOrbit.cam,w,h), r=curRes();
+  const K=cols(), vw=makeView(orbit.cam,w,h), r=curRes();
   const cur=r?alignedPath(r):null, tgt=S.target, tw=+$('tw').value/100;
   const rmax=Math.max(4,Math.ceil(Math.max(cur?cur.vmax:0,tgt?tgt.vmax:0)));
-  $('rampMax').textContent=`${rmax} m/s`;
+  if(inPage) $('rampMax').textContent=`${rmax} m/s`;
   ctx.clearRect(0,0,w,h);
   let zmin=0; for(const P of [cur,tgt]) if(P) for(const p of P.pts) zmin=Math.min(zmin,p[2]);
   const zf=zmin-0.12, G=1.5;
@@ -1070,7 +1129,14 @@ function drawPath3d(){
     if(tgt.shot!==cur.shot) txt+=` The target is a ${SHOTS[tgt.shot].label.toLowerCase()}.`;
   }else if(cur) txt=`Peak hand speed ${cur.vmax.toFixed(1)} m/s. The ball marks the contact point and the hollow dot the start. Tap Set as target to keep this swing as your model, then compare the swings after it.`;
   else if(tgt) txt='Target saved. Swing to compare.';
-  $('matchTxt').textContent=txt;
+  if(inPage){ $('matchTxt').textContent=txt; return; }
+  // full screen: speed key and a one-line summary drawn on the canvas
+  const gw=Math.min(150,w*0.4), gx=10, gy=h-30, grd=ctx.createLinearGradient(gx,0,gx+gw,0);
+  RAMP.forEach((c3,i)=>grd.addColorStop(i/(RAMP.length-1),`rgb(${c3})`));
+  ctx.fillStyle=grd; ctx.fillRect(gx,gy,gw,8);
+  ctx.fillStyle=K.muted; ctx.font=FONT; ctx.textBaseline='top'; ctx.textAlign='left'; ctx.fillText('0',gx,gy+10); ctx.textAlign='right'; ctx.fillText(`${rmax} m/s`,gx+gw,gy+10);
+  if(cur){ ctx.textAlign='right'; ctx.textBaseline='top'; ctx.font='600 13px Inter, system-ui, sans-serif'; ctx.fillStyle=K.fg;
+    ctx.fillText(tgt?`${matchPct(cur,tgt,tw)}% inside the target`:`Peak hand speed ${cur.vmax.toFixed(1)} m/s`,w-10,8); }
 }
 
 /* ---------- court replay ---------- */
@@ -1162,23 +1228,30 @@ function play(){
   const r=curRes(); if(!r||$('courtCard').hidden) return;
   const sc=courtScene(r), tEnd=sc.t[sc.t.length-1];
   const from=Math.max(0,Math.min(sc.t[sc.i0],sc.tc-0.8)-0.15), to=Math.max(tEnd,sc.tc+sc.sim.end)+0.5;
-  S.anim={t0:null,from,to}; $('playBtn').textContent='Playing…'; kick();
+  S.anim={t0:null,from,to}; setPlayLabel('Playing…'); kick();
 }
 function redrawCourt(){ if(!S.anim) drawCourt(); }
-function drawCourt(ts){
-  const c=$('court3d');
-  if(!c||c.offsetParent===null){ if(S.anim){ S.anim=null; $('playBtn').textContent='Replay'; } return; }
-  const {ctx,w,h}=fitCanvas(c); if(!ctx) return;
-  const K=cols(), vw=makeView(courtOrbit.cam,w,h), r=curRes(), sc=r?courtScene(r):null;
-  let tau=Infinity;
+function setPlayLabel(t){ $('playBtn').textContent=t; $('fsPlay').textContent=t; }
+function courtTau(ts){
+  const r=curRes(), sc=r?courtScene(r):null; let tau=Infinity;
   if(S.anim){
-    if(!sc||ts==null){ if(!sc) S.anim=null; }
-    else{
+    if(!sc){ S.anim=null; setPlayLabel('Replay'); }
+    else if(ts!=null){
       if(S.anim.t0==null) S.anim.t0=ts;
       tau=S.anim.from+(ts-S.anim.t0)/1000*S.speed;
-      if(tau>=S.anim.to){ S.anim=null; tau=Infinity; $('playBtn').textContent='Replay'; }
+      if(tau>=S.anim.to){ S.anim=null; tau=Infinity; setPlayLabel('Replay'); }
     }
   }
+  return tau;
+}
+function drawCourt(ts){
+  const tau=courtTau(ts);
+  if(FS.open) renderCourt($('fsCourt'),fsCourtOrbit,tau); else renderCourt($('court3d'),courtOrbit,tau);
+}
+function renderCourt(c,orbit,tau){
+  if(!shown(c)) return;
+  const {ctx,w,h}=fitCanvas(c); if(!ctx) return;
+  const K=cols(), vw=makeView(orbit.cam,w,h), r=curRes(), sc=r?courtScene(r):null;
   ctx.clearRect(0,0,w,h);
   drawCourtStatic(ctx,vw,K);
   if(sc) drawShot(ctx,vw,K,sc,tau);
@@ -1963,10 +2036,51 @@ function drawSituation(ctx,vw,K,D,w,h){
   setCap(s<Q.lead?(Q.segs.length?'The opponent plays the ball to you.':'You bounce the ball to serve.'):`Your ${SHOTS[S.shot].label.toLowerCase()} to the target.`);
 }
 
+/* ---------- full screen review: speed chart, 3D swing path and court replay together ---------- */
+const FS={open:false, native:false, opener:null};
+const fsPathOrbit=makeOrbit($('fsPath'),{yaw:-0.7,pitch:0.35,dist:3.2,target:[0,0,0],min:0.6,max:15,f:1.25},()=>drawPath3d($('fsPath'),fsPathOrbit,false));
+const fsCourtOrbit=makeOrbit($('fsCourt'),{yaw:0.38,pitch:0.3,dist:11.5,target:[1,-3.2,0.6],min:3,max:40,f:1.05},()=>{ if(!S.anim) renderCourt($('fsCourt'),fsCourtOrbit,Infinity); });
+function drawFS(){
+  if(!FS.open) return;
+  const r=curRes();
+  $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.result?' · '+r.result:''}`:'';
+  $('fsPrev').disabled=S.cur<=0; $('fsNext').disabled=S.cur>=S.hist.length-1;
+  drawTrace($('fsTrace'),true); drawPath3d($('fsPath'),fsPathOrbit,false);
+  if(!S.anim) renderCourt($('fsCourt'),fsCourtOrbit,Infinity);
+}
+function openFS(){
+  if(!curRes()) return;
+  FS.opener=document.activeElement; FS.open=true; $('fs').hidden=false; document.body.classList.add('fs-open');
+  try{ const el=$('fs'); if(el.requestFullscreen&&!document.fullscreenElement) el.requestFullscreen().then(()=>{ FS.native=true; }).catch(()=>{}); }catch(e){} // hides the browser bars where allowed
+  fitPathCam(fsPathOrbit);
+  requestAnimationFrame(()=>{ drawFS(); play(); });
+  $('fsClose').focus();
+}
+function closeFS(){
+  if(!FS.open) return;
+  FS.open=false; $('fs').hidden=true; document.body.classList.remove('fs-open');
+  if(document.fullscreenElement){ try{ document.exitFullscreen(); }catch(e){} }
+  FS.native=false; refreshPathViews(); drawTech(); kick();
+  if(FS.opener&&FS.opener.isConnected) FS.opener.focus();
+}
+$('fsOpen').addEventListener('click',openFS);
+$('result').addEventListener('click',e=>{ if(e.target.closest('[data-fs]')) openFS(); });
+$('fsClose').addEventListener('click',closeFS);
+$('fsPlay').addEventListener('click',play);
+$('fsPrev').addEventListener('click',()=>{ selectSwing(S.cur-1); play(); });
+$('fsNext').addEventListener('click',()=>{ selectSwing(S.cur+1); play(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&FS.open) closeFS(); });
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&FS.native&&FS.open) closeFS(); });
+
 /* ---------- views on/off ---------- */
 function refreshPathViews(){
   $('twVal').textContent=`${$('tw').value} cm`;
   updateCourtCard(); drawPath3d(); redrawCourt();
+  if(FS.open) drawFS();
+}
+function selectSwing(i){
+  S.cur=clamp(i,0,S.hist.length-1); S.anim=null; setPlayLabel('Replay');
+  renderResult(); renderHist(); fitPathCam(); fitPathCam(fsPathOrbit); refreshPathViews();
 }
 function redrawAll(){ COL=null; renderResult(); refreshPathViews(); drawTech(); }
 async function wake(on){
@@ -2015,19 +2129,18 @@ $('spd').addEventListener('click',e=>{
 function onCourtInput(){
   const r=curRes(), k=r?r.shot:S.shot;
   S.pos[k]={d:+$('cDist').value,h:+$('cH').value}; S.power=+$('cP').value/100;
-  if(S.anim){ S.anim=null; $('playBtn').textContent='Replay'; }
+  if(S.anim){ S.anim=null; setPlayLabel('Replay'); }
   savePrefs(); updateCourtCard(); drawCourt(); playerSummary();
 }
 for(const id of ['cDist','cH','cP']) $(id).addEventListener('input',onCourtInput);
 $('resetBtn').addEventListener('click',()=>{
-  S.hist=[]; S.cur=-1; S.anim=null; $('playBtn').textContent='Replay';
+  S.hist=[]; S.cur=-1; S.anim=null; setPlayLabel('Replay');
   renderResult(); renderHist(); refreshPathViews();
   setState(S.running?'Cleared. Swing when you like.':'Press Start, pick a shot, then swing.');
 });
 $('hist').addEventListener('click',e=>{
   const b=e.target.closest('button[data-i]'); if(!b) return;
-  S.cur=+b.dataset.i; S.anim=null; $('playBtn').textContent='Replay';
-  renderResult(); renderHist(); fitPathCam(); refreshPathViews();
+  selectSwing(+b.dataset.i);
 });
 $('sens').addEventListener('input',()=>{ S.sens=+$('sens').value; $('sensVal').textContent=`${S.sens.toFixed(1)}×`; savePrefs(); });
 $('speak').addEventListener('change',savePrefs);
@@ -2045,7 +2158,7 @@ function playerSummary(){
 }
 function playerChanged(){
   savePrefs(); playerSummary(); techCam(); drawTech();
-  if(S.anim){ S.anim=null; $('playBtn').textContent='Replay'; }
+  if(S.anim){ S.anim=null; setPlayLabel('Replay'); }
   updateCourtCard(); drawCourt();
 }
 function setHeight(raw,commit){
