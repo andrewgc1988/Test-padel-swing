@@ -124,6 +124,10 @@ button:disabled{opacity:.45;cursor:default}
 .ok{color:var(--good)} .no{color:var(--bad)}
 #shotTxt b{font-family:var(--display);font-size:22px;font-weight:700;margin-right:2px}
 .cap{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.unit{display:flex;align-items:center;gap:8px}
+.unit input{font:inherit;width:110px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;font-variant-numeric:tabular-nums}
+.unit span{color:var(--muted)}
+#playerTxt{margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -135,6 +139,18 @@ button:disabled{opacity:.45;cursor:default}
     </div>
     <span id="pill" class="pill">Idle</span>
   </header>
+
+  <section class="card" aria-labelledby="playerHd">
+    <h2 id="playerHd">Player</h2>
+    <div class="chips" id="hand" role="group" aria-label="Playing hand">
+      <button class="chip" type="button" data-h="right" aria-pressed="true">Right-handed</button>
+      <button class="chip" type="button" data-h="left" aria-pressed="false">Left-handed</button>
+    </div>
+    <div class="field"><label for="heightIn" class="small">Your height</label>
+      <div class="unit"><input id="heightIn" type="number" inputmode="numeric" min="120" max="220" step="1" value="175"><span>cm</span></div>
+    </div>
+    <p id="playerTxt" class="small"></p>
+  </section>
 
   <div class="row">
     <button id="startBtn" class="primary" type="button">Start session</button>
@@ -195,9 +211,9 @@ button:disabled{opacity:.45;cursor:default}
       <button class="chip" type="button" data-s="1" aria-pressed="false">Full speed</button>
     </div>
     <div class="field"><label for="cDist" class="small">Distance from the net: <b id="cDistVal"></b></label><input id="cDist" type="range" min="1" max="9" step="0.5" value="4"></div>
-    <div class="field"><label for="cH" class="small">Contact height: <b id="cHVal"></b></label><input id="cH" type="range" min="0.3" max="2.8" step="0.1" value="0.9"></div>
+    <div class="field"><label for="cH" class="small">Contact height: <b id="cHVal"></b></label><input id="cH" type="range" min="0.3" max="3" step="0.1" value="0.9"></div>
     <div class="field"><label for="cP" class="small">Ball power: <b id="cPVal"></b></label><input id="cP" type="range" min="60" max="140" step="5" value="100"></div>
-    <p class="small" style="margin:12px 0 0">The prediction assumes you hit straight down the court from the distance and height above. Ball speed is estimated from your hand speed and wrist rotation, and the racket points the way the top of the phone points. A typical amount of spin is assumed for each shot. Left-right aim is not predicted. Adjust Ball power until the landing spots match what you see on a real court. Net height is 88 cm in the middle, and the court is 10 m wide and 20 m long.</p>
+    <p class="small" style="margin:12px 0 0">The prediction assumes you hit straight down the court from the distance and height above. Ball speed is estimated from your hand speed and wrist rotation, and the racket points the way the top of the phone points. A typical amount of spin is assumed for each shot. Left-right aim is not predicted. Contact heights start from your height in Player, and you can change them for each shot. Adjust Ball power until the landing spots match what you see on a real court. Net height is 88 cm in the middle, and the court is 10 m wide and 20 m long.</p>
   </section>
 
   <section>
@@ -393,11 +409,19 @@ const SHOT_PHYS={
   bandeja: {spin:-1500, spinTxt:'heavy slice',       incoming:5,  elev:5,   d:5.5, h:2.1, side:-0.6, top:[0.5,0.1,0.85]}
 };
 function netHeight(x){ return COURT.netMid+(COURT.netPost-COURT.netMid)*Math.min(1,Math.abs(x)/COURT.halfWid); }
+/* Player: height H in metres, hs = +1 right-handed, -1 left-handed. */
+const DEFAULT_PLAYER={H:1.75,hs:1};
+// contact height = a × height + b: ground strokes about hip height, volleys chest height, overheads at full reach plus the racket
+const CONTACT_FROM_HEIGHT={forehand:[0.5,0], backhand:[0.5,0], volley:[0.62,0], smash:[1.3,0.25], bandeja:[1.05,0.2]};
+function contactHeights(H){
+  const o={}; for(const k in CONTACT_FROM_HEIGHT){ const [a,b]=CONTACT_FROM_HEIGHT[k]; o[k]=clamp(Math.round((a*H+b)*10)/10,0.3,3); }
+  return o;
+}
 
 /* Launch: ball speed from hand speed plus wrist rotation; direction between the racket face and the swing path. */
-function estimateLaunch(r){
-  const ph=SHOT_PHYS[r.shot], w=r.peak*Math.PI/180, P=r.path;
-  let hand=clamp(w*0.3,0.5,9), elev=ph.elev, heading=0, fromSensors=false;
+function estimateLaunch(r,pl){
+  const ph=SHOT_PHYS[r.shot], w=r.peak*Math.PI/180, P=r.path, H=(pl||DEFAULT_PLAYER).H;
+  let hand=clamp(w*0.3*H/1.75,0.5,9), elev=ph.elev, heading=0, fromSensors=false; // longer arms give more hand speed
   if(P){
     const v=P.vel[P.ci], f=P.face[P.ci];
     hand=clamp(P.sp[P.ci],0.5,9);
@@ -481,7 +505,8 @@ const DEMO_GEO={
   smash:   {e1:[0,0.22,1],     e2:[0,1,-0.22], up:0,   open:0},
   bandeja: {e1:[0.5,0.1,0.85], e2:[0,1,0.18],  up:0,   open:0.12}
 };
-function makeDemo(shotKey,now){
+function makeDemo(shotKey,now,pl){
+  const hs=(pl||DEFAULT_PLAYER).hs, H=(pl||DEFAULT_PLAYER).H, mir=a=>[a[0]*hs,a[1],a[2]];
   const sh=SHOTS[shotKey], geo=DEMO_GEO[shotKey], rnd=(a,b)=>a+Math.random()*(b-a);
   const span=(r,a,b)=>rnd(lerp(r[0],r[1],a),lerp(r[0],r[1],b));
   let peak=span(sh.speed,0.25,0.85), durMs=span(sh.dur,0.2,0.8), pf=rnd(0.56,0.78), hitch=false, lift=rnd(-0.03,0.03);
@@ -510,8 +535,8 @@ function makeDemo(shotKey,now){
   let pk=0; for(let i=1;i<N;i++) if(gsm[i]>gsm[pk]) pk=i;
   const phi=[0]; for(let i=1;i<N;i++) phi.push(phi[i-1]+0.75*(w[i]+w[i-1])/2*Math.PI/180*dt);
   const tilt=a=>[a[0],a[1]*Math.cos(lift)-a[2]*Math.sin(lift),a[1]*Math.sin(lift)+a[2]*Math.cos(lift)]; // pitch the whole swing up or down
-  const e1=V.norm(tilt(geo.e1)), e2in=tilt(geo.e2); let e2=V.sub(e2in,V.mul(e1,V.dot(e2in,e1))); e2=V.norm(e2);
-  const Z=[0,0,1], RAD=0.45, pos=[], tops=[], faces=[];
+  const e1=V.norm(tilt(mir(geo.e1))), e2in=tilt(mir(geo.e2)); let e2=V.sub(e2in,V.mul(e1,V.dot(e2in,e1))); e2=V.norm(e2);
+  const Z=[0,0,1], RAD=0.26*H, pos=[], tops=[], faces=[];
   for(let i=0;i<N;i++){
     const f=phi[i]-phi[pk], c=Math.cos(f), s=Math.sin(f);
     const rad=V.add(V.mul(e1,c),V.mul(e2,s)), tan=V.add(V.mul(e1,-s),V.mul(e2,c));
@@ -550,7 +575,9 @@ const S={
   ori:{a:null,b:null,g:null}, sign:1, signEst:1, grav:null,
   speed:0.5, power:1, pos:{}, anim:null, wake:null
 };
-for(const k in SHOT_PHYS) S.pos[k]={d:SHOT_PHYS[k].d,h:SHOT_PHYS[k].h};
+S.hand='right'; S.height=175;
+{ const hd=contactHeights(1.75); for(const k in SHOT_PHYS) S.pos[k]={d:SHOT_PHYS[k].d,h:hd[k]}; }
+const player=()=>({H:S.height/100, hs:S.hand==='left'?-1:1});
 const curRes=()=>S.hist[S.cur]||null;
 
 function loadPrefs(){
@@ -563,14 +590,17 @@ function loadPrefs(){
     if(typeof p.path==='boolean') $('pathMode').checked=p.path;
     if([0.25,0.5,1].includes(p.speed)) S.speed=p.speed;
     if(p.power) S.power=clamp(+p.power,0.6,1.4);
-    if(p.pos) for(const k in S.pos) if(p.pos[k]) S.pos[k]={d:clamp(+p.pos[k].d,1,9),h:clamp(+p.pos[k].h,0.3,2.8)};
+    if(p.hand==='left'||p.hand==='right') S.hand=p.hand;
+    if(p.height) S.height=clamp(Math.round(+p.height),120,220);
+    if(p.pos) for(const k in S.pos) if(p.pos[k]) S.pos[k]={d:clamp(+p.pos[k].d,1,9),h:clamp(+p.pos[k].h,0.3,3)};
+    if(!p.height){ const hd=contactHeights(S.height/100); for(const k in S.pos) S.pos[k].h=hd[k]; }
     if(p.tw) $('tw').value=clamp(+p.tw,8,40);
     if(p.target&&Array.isArray(p.target.pts)) S.target=p.target;
     if(p.neutral) S.neutral=p.neutral;
   }catch(e){}
 }
 function savePrefs(){
-  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,sens:S.sens,speak:$('speak').checked,axis:$('axisMode').checked,path:$('pathMode').checked,speed:S.speed,power:S.power,pos:S.pos,tw:+$('tw').value,target:S.target,neutral:S.neutral})); }catch(e){}
+  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,axis:$('axisMode').checked,path:$('pathMode').checked,speed:S.speed,power:S.power,pos:S.pos,tw:+$('tw').value,target:S.target,neutral:S.neutral})); }catch(e){}
 }
 
 /* ---------- colours and canvas ---------- */
@@ -739,7 +769,7 @@ function finishCapture(){
 function startDemo(){
   if(S.demo) return;
   primeSpeech(); hideNotice();
-  S.cap=null; S.demo={samples:makeDemo(S.shot,performance.now()), t0:null, i:0};
+  S.cap=null; S.demo={samples:makeDemo(S.shot,performance.now(),player()), t0:null, i:0};
   setPill('Demo',''); setState(`Demo ${SHOTS[S.shot].label.toLowerCase()}…`); kick();
 }
 function stepDemo(ts){
@@ -949,7 +979,7 @@ function drawPath3d(){
 
 /* ---------- court replay ---------- */
 const courtOrbit=makeOrbit($('court3d'),{yaw:0.38,pitch:0.3,dist:11.5,target:[1,-3.2,0.6],min:3,max:40,f:1.05},()=>redrawCourt());
-function swingFrames(r,L){
+function swingFrames(r,L,pl){
   const n=r.ts.length, t=r.ts.map(x=>x/1000), ph=SHOT_PHYS[r.shot], P=r.path;
   let pts=null, top=null, face=null, pk=r.pi;
   if(P&&P.top[P.ci]){
@@ -965,24 +995,24 @@ function swingFrames(r,L){
     for(let i=1;i<n;i++) cum.push(cum[i-1]+(r.gs[i]+r.gs[i-1])/2*(t[i]-t[i-1]));
     const tot=cum[n-1]||1, c0=cum[pk];
     pts=cum.map(c=>V.mul(dir,(c-c0)/tot*1.3));
-    const tp=V.norm(ph.top), fc=V.norm(V.sub(dir,V.mul(tp,V.dot(dir,tp))));
+    const tp=V.norm([ph.top[0]*pl.hs,ph.top[1],ph.top[2]]), fc=V.norm(V.sub(dir,V.mul(tp,V.dot(dir,tp))));
     top=pts.map(()=>tp); face=pts.map(()=>fc);
   }
   return {t,pts,top,face,pk,i0:Math.max(0,r.si-3),i1:Math.min(n-1,r.ei+3)};
 }
 function courtScene(r){
-  const pos=S.pos[r.shot], key=[pos.d,pos.h,S.power].join('|');
+  const pos=S.pos[r.shot], pl=player(), key=[pos.d,pos.h,S.power,pl.H,pl.hs].join('|');
   if(r._sc&&r._sc.key===key) return r._sc;
-  const L=r._L||(r._L=estimateLaunch(r)), ph=SHOT_PHYS[r.shot];
+  const L=estimateLaunch(r,pl), ph=SHOT_PHYS[r.shot];
   const C=[CONTACT_X,-pos.d,pos.h];
   const sim=simulateBall(L,{dist:pos.d,h:pos.h,power:S.power,x:CONTACT_X});
-  const sw=r._sw||(r._sw=swingFrames(r,L));
+  const sw=swingFrames(r,L,pl);
   const Hc=V.sub(C,V.mul(V.norm(sw.top[sw.pk]),RACKET_LEN));
   const hand=sw.pts.map(q=>V.add(Hc,q));
-  const high=pos.h>1.7;
-  const inc=high?{from:[CONTACT_X-0.3,4,5.5],arc:2}:{from:[CONTACT_X-0.4,5,1.3],arc:0.8};
+  const high=pos.h>pl.H*0.95;
+  const inc=high?{from:[CONTACT_X-0.3*pl.hs,4,5.5],arc:2}:{from:[CONTACT_X-0.4*pl.hs,5,1.3],arc:0.8};
   r._sc={key,L,sim,C,hand,top:sw.top,face:sw.face,t:sw.t,pk:sw.pk,i0:sw.i0,i1:sw.i1,tc:sw.t[sw.pk],
-    body:{x:Hc[0]+ph.side*0.5,y:Hc[1]-0.25},inc,inT:0.7};
+    body:{x:Hc[0]+ph.side*pl.hs*0.28*pl.H,y:Hc[1]-0.14*pl.H},pl,inc,inT:0.7};
   return r._sc;
 }
 function outcomeHTML(sc,r){
@@ -1114,12 +1144,13 @@ function drawShot(ctx,vw,K,sc,tau){
     ctx.fillStyle='rgba(0,0,0,.28)'; if(dot3(ctx,vw,[ball[0],ball[1],0.003],0.05,2)) ctx.fill();
   }
   // player
-  const b=sc.body, rs=[b.x+0.18,b.y,1.42], ls=[b.x-0.18,b.y,1.42], neck=[b.x,b.y,1.45], hip=[b.x,b.y,0.95];
+  const b=sc.body, H=sc.pl.H, hs=sc.pl.hs, shZ=0.79*H;
+  const rs=[b.x+0.1*H*hs,b.y,shZ], ls=[b.x-0.1*H*hs,b.y,shZ], neck=[b.x,b.y,shZ+0.02*H], hip=[b.x,b.y,0.53*H];
   ctx.strokeStyle=K.dark?'#E8F0F7':'#0D2236'; ctx.globalAlpha=0.75; ctx.lineWidth=3; ctx.lineCap='round'; ctx.beginPath();
-  segTo(ctx,vw,hip,[b.x-0.17,b.y+0.05,0]); segTo(ctx,vw,hip,[b.x+0.17,b.y-0.05,0]); segTo(ctx,vw,hip,neck);
-  segTo(ctx,vw,ls,rs); segTo(ctx,vw,ls,[b.x-0.32,b.y+0.15,1.0]); segTo(ctx,vw,rs,hand);
+  segTo(ctx,vw,hip,[b.x-0.095*H*hs,b.y+0.03*H,0]); segTo(ctx,vw,hip,[b.x+0.095*H*hs,b.y-0.03*H,0]); segTo(ctx,vw,hip,neck);
+  segTo(ctx,vw,ls,rs); segTo(ctx,vw,ls,[b.x-0.18*H*hs,b.y+0.08*H,0.56*H]); segTo(ctx,vw,rs,hand);
   ctx.stroke();
-  if(dot3(ctx,vw,[b.x,b.y,1.63],0.11,3)) ctx.stroke();
+  if(dot3(ctx,vw,[b.x,b.y,0.905*H],0.061*H,3)) ctx.stroke();
   ctx.globalAlpha=1;
   // hand path so far
   const iEnd=still?sc.i1:Math.min(i,sc.i1);
@@ -1197,7 +1228,7 @@ function onCourtInput(){
   const r=curRes(), k=r?r.shot:S.shot;
   S.pos[k]={d:+$('cDist').value,h:+$('cH').value}; S.power=+$('cP').value/100;
   if(S.anim){ S.anim=null; $('playBtn').textContent='Replay'; }
-  savePrefs(); updateCourtCard(); drawCourt();
+  savePrefs(); updateCourtCard(); drawCourt(); playerSummary();
 }
 for(const id of ['cDist','cH','cP']) $(id).addEventListener('input',onCourtInput);
 $('resetBtn').addEventListener('click',()=>{
@@ -1222,6 +1253,36 @@ $('sens').value=S.sens; $('sensVal').textContent=`${S.sens.toFixed(1)}×`;
 for(const x of $('spd').children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
 $('axisLive').hidden=!$('axisMode').checked;
 if(S.neutral) $('neutralTxt').textContent='Ready position saved. Tilt is shown relative to it.';
+function playerSummary(){
+  const c=S.pos, f=x=>x.toFixed(1);
+  $('playerTxt').textContent=`Contact heights from your height: forehand ${f(c.forehand.h)} m, backhand ${f(c.backhand.h)} m, volley ${f(c.volley.h)} m, bandeja ${f(c.bandeja.h)} m, smash ${f(c.smash.h)} m. These set the player on the court, the court prediction and the demo swings.`;
+}
+function playerChanged(){
+  savePrefs(); playerSummary();
+  if(S.anim){ S.anim=null; $('playBtn').textContent='Replay'; }
+  if($('pathMode').checked){ updateCourtCard(); drawCourt(); }
+}
+function setHeight(raw,commit){
+  let v=parseFloat(raw);
+  if(!isFinite(v)){ if(commit) $('heightIn').value=S.height; return; }
+  if(v>=1&&v<=2.3) v*=100; // typed in metres
+  if(v<120||v>220){ if(!commit) return; v=clamp(v,120,220); }
+  v=Math.round(v); if(commit) $('heightIn').value=v;
+  if(v===S.height) return;
+  S.height=v;
+  const hd=contactHeights(v/100); for(const k in S.pos) S.pos[k].h=hd[k];
+  playerChanged();
+}
+$('heightIn').addEventListener('input',()=>setHeight($('heightIn').value,false));
+$('heightIn').addEventListener('change',()=>setHeight($('heightIn').value,true));
+$('hand').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-h]'); if(!b) return;
+  S.hand=b.dataset.h;
+  for(const x of $('hand').children) x.setAttribute('aria-pressed',String(x.dataset.h===S.hand));
+  playerChanged();
+});
+for(const x of $('hand').children) x.setAttribute('aria-pressed',String(x.dataset.h===S.hand));
+$('heightIn').value=S.height; playerSummary();
 renderHist(); refreshPathViews(); if($('axisMode').checked) drawLive3();
 </script>
 </body>
