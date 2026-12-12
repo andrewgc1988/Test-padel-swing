@@ -264,26 +264,25 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
 .mt b{display:block;font-family:var(--display);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .mt span{display:block;font-size:12px;color:var(--muted)}
 .mstats .stat b{font-size:24px}
+.mstats .stat b small{font-size:14px;color:var(--muted);font-weight:600}
+.cabinet{margin-top:6px}
+.cabinet .glab{margin:14px 0 6px;font-size:13px;color:var(--muted)}
+.cab{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:6px}
+.cabt{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-height:70px;padding:6px 4px;border-radius:12px;background:var(--bg);text-align:center}
+.cabt span{font-size:12px;line-height:1.2;color:var(--muted)}
+.cabt.has span{color:var(--fg);font-weight:600}
+.mshot-hd{display:flex;align-items:center;gap:10px;min-width:0}
+.medalrow.newbest{border-color:var(--ball);box-shadow:0 0 0 2px var(--ball) inset}
 .mstats .stat span{white-space:nowrap}
 .medalempty{margin:12px 0 0;color:var(--muted)}
 .mshot .hd h3{margin:0;font-size:18px;font-weight:700}
 .mshot .hd button{min-height:40px}
 .mshot .sub2{margin:2px 0 0;font-size:13px;color:var(--muted)}
-.mtally{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.mtally span{display:flex;align-items:center;gap:4px;font-weight:700;font-variant-numeric:tabular-nums}
-.mlast{display:flex;gap:4px;align-items:center;margin-left:auto}
-.mlast i{width:12px;height:12px;border-radius:50%;display:block;border:1.5px solid rgba(0,0,0,.18)}
-.mlast i.t0{background:transparent;border:1.5px dashed var(--muted)}
-.mcat{display:grid;grid-template-columns:4.6rem 1fr;gap:2px 10px;align-items:center;margin-top:12px}
+.mcat{display:grid;grid-template-columns:3.8rem 20px 1fr;gap:2px 10px;align-items:center;margin-top:12px}
 .mcat .lab{font-size:13px;font-weight:600}
-.mbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--track)}
-.mbar i{display:block;height:100%}
-.mcat .val{grid-column:2;font-size:12px;color:var(--muted)}
-.t3{background:#E9B935}.t2{background:#C5CCD4}.t1{background:#C98A4B}.t0{background:var(--track)}
+.mcat .val{font-size:12px;line-height:1.35;color:var(--muted)}
 .howmed p{margin:10px 0 0;color:var(--fg);font-size:14px}
 .howmed p:first-child{margin-top:0}
-#medalTodoList{margin-top:4px}
-#medalTodoList .chip{min-height:40px;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #medalReset.armed{border-color:var(--bad);color:var(--bad)}
 @media (max-width:379px){.medalrow{padding:12px}.medal-cats{gap:6px}.mc{padding:7px}.mc b{font-size:13px}}
@@ -398,7 +397,6 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
       <div id="medalTotals"></div>
     </section>
     <div id="medalShots" class="stack"></div>
-    <details class="card-d" id="medalTodo" hidden><summary id="medalTodoHd">Shots with no swings yet</summary><div><div class="chips" id="medalTodoList"></div></div></details>
     <details class="card-d">
       <summary>How medals work</summary>
       <div class="howmed">
@@ -406,7 +404,8 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
         <p><b>Aim:</b> how close the ball lands to the target. Gold within 1 m, silver within 2 m, bronze within 3 m. A smash that flies out over the wall and wins the point is gold. Until you set the net direction, only depth counts (too long or too short), not left and right.</p>
         <p><b>Speed:</b> your fastest racket speed. Gold in the sweet spot for the shot, silver anywhere in the target range, bronze just outside it. For drives, smashes and shots off the glass the sweet spot is the faster part of the range. For touch shots like the bandeja, lob and drop shot it is the middle of the range.</p>
         <p><b>Smoothness:</b> gold for one smooth push that is fastest 50–85% of the way through the swing. Each extra push, and peaking too early or too late, drops it a level.</p>
-        <p><b>Swing medal:</b> 3 points for each gold, 2 for silver and 1 for bronze. 8 or 9 points wins gold, 6 or 7 silver, 4 or 5 bronze. The ball has to land in to win a swing medal. Points in the totals add up your swing medals the same way.</p>
+        <p><b>Swing medal:</b> 3 points for each gold, 2 for silver and 1 for bronze. 8 or 9 points wins gold, 6 or 7 silver, 4 or 5 bronze. The ball has to land in to win a swing medal.</p>
+        <p><b>Your medals:</b> each shot keeps only its best medal. A better swing upgrades it, and weaker swings never take it away. The totals count one medal per shot, so the aim is gold for all 22 shots. Points add up each shot's best medal: 3 for gold, 2 for silver, 1 for bronze.</p>
         <p>All time keeps your real swings on this phone. Demo swings only count in This session.</p>
       </div>
     </details>
@@ -1216,7 +1215,7 @@ function outcomeWords(r){
 }
 function speak(r){
   if(!$('speak').checked||!('speechSynthesis' in window)) return;
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.medal&&r.medal.m?TIER[r.medal.m]+' medal. ':''}${r.result?r.result+'. ':''}Score ${r.score}. ${r.tips[0][1]}.`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.medalX&&r.medalX.newBest?'New best, '+TIER[r.medal.m].toLowerCase()+' medal. ':''}${r.result?r.result+'. ':''}Score ${r.score}. ${r.tips[0][1]}.`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
 }
 function renderResult(){
   const el=$('result'), r=curRes();
@@ -1275,11 +1274,12 @@ function drawTrace(c,big){
 
 /* ---------- history ---------- */
 function renderHist(){
+  const holder={}; S.hist.forEach((r,i)=>{ const m=r.medal?r.medal.m:0, c=holder[r.shot]; if(m>0&&(c==null||m>S.hist[c].medal.m)) holder[r.shot]=i; });
   const h=S.hist, avg=a=>a.length?Math.round(a.reduce((s,r)=>s+r.score,0)/a.length):'–';
   $('stats').innerHTML=[['Swings',h.length],['Average',avg(h)],['Best',h.length?Math.max(...h.map(r=>r.score)):'–'],['Last 5',avg(h.slice(-5))]]
     .map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   $('hist').innerHTML=h.map((r,i)=>({r,i})).reverse().slice(0,50).map(({r,i})=>
-    `<li><button type="button" data-i="${i}" aria-current="${i===S.cur}"><span class="m">#${i+1}</span><span>${SHOTS[r.shot].label}${r.demo?' <span class="m">demo</span>':''}</span><span class="m">${fmt(r.peak)} °/s</span>${r.medal?medalSVG(r.medal.m,20):'<span></span>'}<span class="sc">${r.score}</span></button></li>`).join('');
+    `<li><button type="button" data-i="${i}" aria-current="${i===S.cur}"><span class="m">#${i+1}</span><span>${SHOTS[r.shot].label}${r.demo?' <span class="m">demo</span>':''}</span><span class="m">${fmt(r.peak)} °/s</span>${holder[r.shot]===i?medalSVG(r.medal.m,20):'<span></span>'}<span class="sc">${r.score}</span></button></li>`).join('');
 }
 
 /* ---------- medals: gold, silver or bronze for aim, speed and smoothness ---------- */
@@ -1331,59 +1331,63 @@ function medalHint(r,M){
   return `<b>Smoothness:</b> ${r.peakFrac<0.5?'keep speeding up all the way to contact; your speed peaked too early':'start the forward swing sooner; your speed peaked very late'}.`;
 }
 const isGood=x=>x&&x.m>0;
-function streakAt(list){ let n=0; for(let i=list.length-1;i>=0&&isGood(list[i]);i--) n++; return n; }
-function bestStreak(list){ let b=0,n=0; for(const x of list){ n=isGood(x)?n+1:0; b=Math.max(b,n); } return b; }
+// best medal for a shot so far. Real swings are compared with your saved real swings, demo swings with this session.
+function bestBefore(r){
+  const pool=r.demo?S.hist.filter(h=>h!==r&&h.medal).map(h=>h.medal):MEDALS;
+  return pool.filter(x=>x.k===r.shot).reduce((m,x)=>Math.max(m,x.m),0);
+}
 function awardMedal(r){
-  const M=medalFor(r);
+  const M=medalFor(r), best=bestBefore(r);
   const prev=MEDALS.filter(x=>x.k===r.shot&&x.ok&&x.ad!=null).concat(S.hist.filter(h=>h!==r&&h.medal&&h.shot===r.shot&&h.medal.ok&&h.medal.ad!=null).map(h=>h.medal));
-  const best=prev.length?Math.min(...prev.map(x=>x.ad)):null;
+  const bestAim=prev.length?Math.min(...prev.map(x=>x.ad)):null;
   r.medal=M;
-  r.medalX={hint:medalHint(r,M), pb:M.ok&&M.ad!=null&&best!=null&&M.ad<best, streak:streakAt(S.hist.map(h=>h.medal))};
+  r.medalX={hint:medalHint(r,M), pb:M.ok&&M.ad!=null&&bestAim!=null&&M.ad<bestAim, best, newBest:M.m>best};
   if(!r.demo){ const rec=Object.assign({},M); delete rec.demo; delete rec.pts; MEDALS.push(rec); if(MEDALS.length>3000) MEDALS.splice(0,MEDALS.length-3000); storeMedals(); }
 }
 function medalBlock(r,fresh){
   const M=r.medal; if(!M) return '';
-  const X=r.medalX||{}, f1=n=>n.toFixed(1);
-  const aimV=!M.ok?'not in':M.won?'point won':`${f1(M.ad)} m${M.dp?' (depth)':''}`;
+  const X=r.medalX||{}, f1=n=>n.toFixed(1), nm=SHOTS[r.shot].label, best=Math.max(X.best||0,M.m);
+  const aimV=!M.ok?'not in':M.won?'point won':M.ad==null?'–':`${f1(M.ad)} m${M.dp?' (depth)':''}`;
   const cat=(t,l,v)=>`<div class="mc">${medalSVG(t,22)}<span class="lb">${l}<i>${TIER[t].replace('No medal','None')}</i></span><b>${v}</b></div>`;
-  const badges=[];
-  if(X.pb) badges.push(`Best aim yet: ${f1(M.ad)} m`);
-  if(X.streak>=3) badges.push(`${X.streak} medals in a row`);
-  return `<div class="medalrow"><div class="medal-main${fresh?' fresh':''}">${medalSVG(M.m,44)}<div><b>${M.m?TIER[M.m]+' medal':'No medal'}</b><span>${M.ok?`${M.a+M.s+M.sm} of 9 points`:'The ball did not land in'}</span></div></div>`
+  // the headline is about the shot's best medal: only a better swing changes it
+  const head=X.newBest?`New best: ${TIER[M.m].toLowerCase()}`:M.m&&M.m===best?`${TIER[M.m]} again`:M.m?`${TIER[M.m]} this swing`:'No medal this swing';
+  const sub=X.newBest?`${nm} now holds ${TIER[M.m].toLowerCase()}${X.best?`, up from ${TIER[X.best].toLowerCase()}`:''}.`
+    :best?`Your ${nm.toLowerCase()} keeps its ${TIER[best].toLowerCase()} medal.`:M.ok?`${M.a+M.s+M.sm} of 9 points. ${nm} has no medal yet.`:`The ball did not land in. ${nm} has no medal yet.`;
+  const badges=[]; if(X.pb) badges.push(`Best aim yet: ${f1(M.ad)} m`);
+  return `<div class="medalrow${X.newBest?' newbest':''}"><div class="medal-main${fresh&&X.newBest?' fresh':''}">${medalSVG(M.m,44)}<div><b>${head}</b><span>${sub}</span></div></div>`
     +`<div class="medal-cats">${cat(M.a,'Aim',aimV)}${cat(M.s,'Speed',`${fmt(M.sp)} °/s`)}${cat(M.sm,'Smooth',r.bumps>1?`${r.bumps} pushes`:r.peakFrac<0.5||r.peakFrac>0.85?`peak ${Math.round(r.peakFrac*100)}%`:'1 push')}</div>`
     +`<p class="medal-next">${X.hint||''}</p>${badges.length?`<div class="badges">${badges.map(b=>`<span class="badge">${b}</span>`).join('')}</div>`:''}</div>`;
 }
-/* the Medals tab */
+/* the Medals tab: each shot keeps only its best medal */
 function medalList(){ return S.medalScope==='all'?MEDALS:S.hist.map(h=>h.medal).filter(Boolean); }
 function renderMedals(){
-  const L=medalList(), all=S.medalScope==='all';
+  const L=medalList(), all=S.medalScope==='all', ALL=SHOT_GROUPS.flatMap(g=>g[1]);
   for(const b of $('medalScope').children) b.setAttribute('aria-pressed',String(b.dataset.scope===(all?'all':'session')));
   $('medalResetRow').hidden=!all||!MEDALS.length;
-  const cnt=t=>L.filter(x=>x.m===t).length, won=L.filter(isGood).length, pts=L.reduce((a,x)=>a+x.m,0);
-  if(!L.length){
-    $('medalTotals').innerHTML=`<p class="medalempty">${all?'No medals saved yet. Swing with your phone and every swing is added here. Demo swings only count in This session.':'No medals yet this session. Every swing can win gold, silver or bronze for aim, speed and smoothness. Press Start and swing, or tap Demo to see how it works.'}</p>`;
-  }else{
-    $('medalTotals').innerHTML=`<div class="mtot">${[3,2,1].map(t=>`<div class="mt">${medalSVG(t,30)}<div><b>${cnt(t)}</b><span>${TIER[t]}</span></div></div>`).join('')}</div>`
-      +`<div class="stats mstats">${[['Swings',L.length],['Medal %',Math.round(100*won/L.length)],['Points',pts],['Best run',bestStreak(L)]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
-  }
-  // one card per shot, the shot you played most recently first
   const by={}; for(const x of L) (by[x.k]=by[x.k]||[]).push(x);
+  const top=k=>by[k]?by[k].reduce((m,x)=>Math.max(m,x.m),0):0;
+  const cnt=t=>ALL.filter(k=>top(k)===t).length, pts=ALL.reduce((a,k)=>a+top(k),0), tried=ALL.filter(k=>by[k]).length;
+  let html=`<div class="mtot">${[3,2,1].map(t=>`<div class="mt">${medalSVG(t,30)}<div><b>${cnt(t)}</b><span>${TIER[t]}</span></div></div>`).join('')}</div>`
+    +`<div class="stats mstats">${[['Shots tried',`${tried}<small>/${ALL.length}</small>`],['Swings',L.length],['Points',`${pts}<small>/${3*ALL.length}</small>`],['Golds left',ALL.length-cnt(3)]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  if(!L.length) html+=`<p class="medalempty">${all?'No medals saved yet. Swing with your phone and your best medal for each shot is kept here. Demo swings only count in This session.':'No medals yet this session. Each shot keeps its best medal, so beat it to move up from bronze to silver to gold. Press Start and swing, or tap Demo to see how it works.'}</p>`;
+  // the cabinet: one place for every shot, showing its best medal
+  html+=`<div class="cabinet">${SHOT_GROUPS.map(([g,keys])=>`<p class="glab">${g}</p><div class="cab">${keys.map(k=>{ const t=top(k);
+    return `<button type="button" class="cabt${t?' has':''}" data-practise="${k}" aria-label="${SHOTS[k].label}: ${by[k]?TIER[t].toLowerCase():'not tried yet'}. Tap to practise.">${medalSVG(t,22)}<span>${SHOTS[k].label}</span></button>`; }).join('')}</div>`).join('')}</div>`;
+  $('medalTotals').innerHTML=html;
+  // a card for each shot you have played, most recent first
   const keys=Object.keys(by).sort((a,b)=>by[b][by[b].length-1].t-by[a][by[a].length-1].t);
-  const mix=(arr,f)=>{ const n=arr.length; return `<div class="mbar" role="img" aria-label="${[3,2,1,0].map(t=>`${arr.filter(x=>f(x)===t).length} ${TIER[t].toLowerCase()}`).join(', ')}">${[3,2,1,0].map(t=>{ const c=arr.filter(x=>f(x)===t).length; return c?`<i class="t${t}" style="width:${100*c/n}%"></i>`:''; }).join('')}</div>`; };
+  const topOf=(a,f)=>a.reduce((m,x)=>Math.max(m,f(x)),0);
   $('medalShots').innerHTML=keys.map(k=>{
-    const a=by[k], sh=SHOTS[k], inn=a.filter(x=>x.ok&&x.ad!=null), b=speedBands(k), avg=f=>a.reduce((s,x)=>s+f(x),0)/a.length;
-    const last=a.slice(-12);
-    const aimTxt=inn.length?`average ${(inn.reduce((s,x)=>s+x.ad,0)/inn.length).toFixed(1)} m off · best ${Math.min(...inn.map(x=>x.ad)).toFixed(1)} m · ${Math.round(100*a.filter(x=>x.ok).length/a.length)}% in`:`no balls in yet`;
-    return `<section class="card mshot"><div class="hd"><div><h3>${sh.label}</h3><p class="sub2">${a.length} swing${a.length>1?'s':''} · ${a.filter(isGood).length} medal${a.filter(isGood).length===1?'':'s'}</p></div><button type="button" data-practise="${k}">Practise</button></div>`
-      +`<div class="mtally">${[3,2,1].map(t=>`<span title="${TIER[t]}">${medalSVG(t,18)}${a.filter(x=>x.m===t).length}<span class="sr">${TIER[t]}</span></span>`).join('')}<div class="mlast" role="img" aria-label="Last ${last.length} swings: ${last.map(x=>TIER[x.m].toLowerCase()).join(', ')}">${last.map(x=>`<i class="t${x.m}"></i>`).join('')}</div></div>`
-      +`<div class="mcat"><span class="lab">Aim</span>${mix(a,x=>x.a)}<span class="val">${aimTxt}</span></div>`
-      +`<div class="mcat"><span class="lab">Speed</span>${mix(a,x=>x.s)}<span class="val">average ${fmt(avg(x=>x.sp))} °/s · top ${fmt(Math.max(...a.map(x=>x.sp)))} · gold ${fmt(b[3][0])}–${fmt(b[3][1])}</span></div>`
-      +`<div class="mcat"><span class="lab">Smooth</span>${mix(a,x=>x.sm)}<span class="val">${Math.round(100*a.filter(x=>x.b<=1).length/a.length)}% one smooth push · peak ${Math.round(100*avg(x=>x.pf))}% through on average</span></div></section>`;
+    const a=by[k], sh=SHOTS[k], t=top(k), inn=a.filter(x=>x.ok&&x.ad!=null), sb=speedBands(k), avg=f=>a.reduce((s,x)=>s+f(x),0)/a.length;
+    const at=a.findIndex(x=>x.m===t);
+    const aimTxt=inn.length?`best ${Math.min(...inn.map(x=>x.ad)).toFixed(1)} m · average ${(inn.reduce((s,x)=>s+x.ad,0)/inn.length).toFixed(1)} m off · ${Math.round(100*a.filter(x=>x.ok).length/a.length)}% in`:'no balls in yet';
+    const row=(l,tt,txt)=>`<div class="mcat"><span class="lab">${l}</span>${medalSVG(tt,20)}<span class="val">${txt}</span></div>`;
+    return `<section class="card mshot"><div class="hd"><div class="mshot-hd">${medalSVG(t,36)}<div><h3>${sh.label}</h3><p class="sub2">${t?`${TIER[t]}, won on swing ${at+1} of ${a.length}`:`No medal yet · ${a.length} swing${a.length>1?'s':''}`}</p></div></div><button type="button" data-practise="${k}">Practise</button></div>`
+      +row('Aim',topOf(a,x=>x.a),aimTxt)
+      +row('Speed',topOf(a,x=>x.s),`top ${fmt(Math.max(...a.map(x=>x.sp)))} · average ${fmt(avg(x=>x.sp))} °/s · gold ${fmt(sb[3][0])}–${fmt(sb[3][1])}`)
+      +row('Smooth',topOf(a,x=>x.sm),`${Math.round(100*a.filter(x=>x.b<=1).length/a.length)}% one smooth push · peak ${Math.round(100*avg(x=>x.pf))}% through on average`)
+      +`</section>`;
   }).join('');
-  const todo=SHOT_GROUPS.flatMap(g=>g[1]).filter(k=>!by[k]);
-  $('medalTodo').hidden=!L.length||!todo.length;
-  $('medalTodoHd').textContent=`Shots with no swings ${all?'yet':'this session'} (${todo.length})`;
-  $('medalTodoList').innerHTML=todo.map(k=>`<button class="chip" type="button" data-practise="${k}">${SHOTS[k].label}</button>`).join('');
 }
 
 /* ---------- 3D swing path and target tunnel ---------- */
@@ -2418,7 +2422,7 @@ const fsCourtOrbit=makeOrbit($('fsCourt'),{yaw:0.38,pitch:0.3,dist:11.5,target:[
 function drawFS(){
   if(!FS.open) return;
   const r=curRes();
-  $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.medal?' · '+TIER[r.medal.m].replace('No medal','no medal')+(r.medal.m?' medal':''):''}${r.result?' · '+r.result:''}`
+  $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.medalX&&r.medalX.newBest?' · new best: '+TIER[r.medal.m].toLowerCase()+' medal':''}${r.result?' · '+r.result:''}`
     :S.running?`Waiting for your first ${SHOTS[S.shot].label.toLowerCase()}…`:'No swings yet. Press Start, or tap Demo swing.';
   $('fsPrev').disabled=S.cur<=0; $('fsNext').disabled=S.cur>=S.hist.length-1;
   drawTrace($('fsTrace'),true); drawPath3d($('fsPath'),fsPathOrbit,false);
