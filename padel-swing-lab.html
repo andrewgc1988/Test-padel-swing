@@ -169,123 +169,291 @@ body.fs-open{overflow:hidden}
 .unit input{font:inherit;width:110px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;font-variant-numeric:tabular-nums}
 .unit span{color:var(--muted)}
 #playerTxt{margin:12px 0 0}
+
+/* ===== tidy layout: sticky header with shot, start, demo, full screen and tabs ===== */
+body{padding:0 0 max(32px,env(safe-area-inset-bottom,0px))}
+header.app{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1.5px solid var(--line);
+  padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+header.app>*{max-width:560px;margin-left:auto;margin-right:auto}
+main{max-width:592px;padding:16px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));gap:16px}
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.titlerow h1{font-size:24px}
+.actions{display:flex;gap:8px;margin-top:8px}
+.shotbtn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;text-align:left;padding:4px 8px 4px 12px;min-height:48px}
+.shotbtn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.shotbtn b{flex:1;min-width:0;font-size:15px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.shotbtn svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.actions .primary{flex:0 0 auto;min-width:74px;padding:0 14px;font-size:16px}
+.actions #demoBtn{padding:0 14px}
+.actions #demoBtn{flex:0 0 auto}
+button.icon{width:48px;padding:0;display:inline-grid;place-items:center;flex:none}
+button.icon svg{width:20px;height:20px}
+.tabs{display:flex;margin-top:6px}
+.tabs button{flex:1;min-height:44px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:14px;padding:0 4px;position:relative}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--court)}
+.tabs button.dot::after{content:"";position:absolute;top:9px;right:12%;width:8px;height:8px;border-radius:50%;background:var(--ball);border:1.5px solid var(--fg)}
+.panel{display:flex;flex-direction:column;gap:16px}
+.panel[hidden]{display:none}
+main .card,main details,#notice{scroll-margin-top:190px}
+.card h2{margin-bottom:0}
+.hd .btns{display:flex;gap:8px}
+.hd .btns button,.hd>button{min-height:44px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--bg);margin-top:12px;max-width:100%}
+.seg button{min-height:40px;border:0;border-radius:999px;background:none;padding:0 14px;font-size:14px;color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--court);color:var(--court-ink);font-weight:600}
+.meter{padding:12px 16px}
+.meter .state{margin-top:6px}
+#result{position:relative}
+#result .score-line .icon{position:absolute;top:12px;right:12px}
+.outcome{margin:12px 0 0}
+#courtCard .seg{margin-top:10px}
+.aimrow{display:flex;gap:10px;align-items:center;margin-top:12px}
+.aimrow button{flex:none}
+.aimrow .small{flex:1;min-width:0}
+details.more{border:0;border-top:1.5px solid var(--line);border-radius:0;padding:0;margin-top:14px;background:none}
+details.more>summary{min-height:44px;font-size:14px;color:var(--muted)}
+summary{list-style:none;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";margin-left:auto;flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s;opacity:.7}
+details[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+details.more>div{padding:0 0 4px}
+details.more .small{margin:8px 0 0}
+details.card-d>summary{font-weight:600}
+.techbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.techbar #techCap{margin:8px 0 0;min-height:1.4em;flex:1 1 180px}
+.techbar .seg{margin-top:8px}
+.when{margin-top:14px}
+.phases button{padding:8px 12px}
+.histnote{margin:12px 0 0}
+label.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px}
+label.check input{width:22px;height:22px;accent-color:var(--court)}
+#panel-settings .seg{margin-top:12px}
+dialog#shotDlg{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:min(85vh,680px);overflow:auto;background:var(--surface);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
+.dlg-hd{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 10px 16px;background:var(--surface);border-bottom:1.5px solid var(--line)}
+#shots{padding:0 16px 16px}
+@media (max-width:379px){.actions{gap:6px}.actions .primary,.actions #demoBtn{padding:0 10px;min-width:0}.shotbtn{padding-left:10px}.shotbtn b{font-size:14px}.tabs button{font-size:13px}}
+
+/* ===== medals ===== */
+[hidden]{display:none!important}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack:empty{display:none}
+.medal{display:block;flex:none}
+.medal.none{color:var(--muted)}
+.medalrow{margin-top:16px;padding:14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line)}
+.medal-main{display:flex;align-items:center;gap:12px}
+.medal-main b{display:block;font-family:var(--display);font-size:26px;line-height:1.05;font-weight:700}
+.medal-main span{display:block;font-size:13px;color:var(--muted)}
+.medal-main.fresh .medal{animation:medalpop .6s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes medalpop{0%{transform:scale(.4) rotate(-12deg);opacity:0}60%{transform:scale(1.12) rotate(4deg);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.medal-main.fresh .medal{animation:none}}
+.medal-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.mc{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:6px;row-gap:4px;align-items:center;padding:8px;border-radius:10px;background:var(--surface);border:1.5px solid var(--line);min-width:0}
+.mc .lb{font-size:12px;color:var(--muted);line-height:1.2;min-width:0}
+.mc .lb i{display:block;font-style:normal;font-weight:600;color:var(--fg)}
+.mc b{grid-column:1/-1;font-size:14px;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.medal-next{margin:10px 0 0;font-size:14px}
+.medal-next b{font-weight:600}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badge{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--ball);color:var(--ball-ink)}
+.hist button{grid-template-columns:2.2rem 1fr auto 22px auto}
+#medalSum .hd{flex-wrap:wrap;gap:8px}
+#medalSum .hd .seg{margin-top:0}
+.mtot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.mt{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 6px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line)}
+.mt b{display:block;font-family:var(--display);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.mt span{display:block;font-size:12px;color:var(--muted)}
+.mstats .stat b{font-size:24px}
+.mstats .stat span{white-space:nowrap}
+.medalempty{margin:12px 0 0;color:var(--muted)}
+.mshot .hd h3{margin:0;font-size:18px;font-weight:700}
+.mshot .hd button{min-height:40px}
+.mshot .sub2{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.mtally{display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.mtally span{display:flex;align-items:center;gap:4px;font-weight:700;font-variant-numeric:tabular-nums}
+.mlast{display:flex;gap:4px;align-items:center;margin-left:auto}
+.mlast i{width:12px;height:12px;border-radius:50%;display:block;border:1.5px solid rgba(0,0,0,.18)}
+.mlast i.t0{background:transparent;border:1.5px dashed var(--muted)}
+.mcat{display:grid;grid-template-columns:4.6rem 1fr;gap:2px 10px;align-items:center;margin-top:12px}
+.mcat .lab{font-size:13px;font-weight:600}
+.mbar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--track)}
+.mbar i{display:block;height:100%}
+.mcat .val{grid-column:2;font-size:12px;color:var(--muted)}
+.t3{background:#E9B935}.t2{background:#C5CCD4}.t1{background:#C98A4B}.t0{background:var(--track)}
+.howmed p{margin:10px 0 0;color:var(--fg);font-size:14px}
+.howmed p:first-child{margin-top:0}
+#medalTodoList{margin-top:4px}
+#medalTodoList .chip{min-height:40px;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#medalReset.armed{border-color:var(--bad);color:var(--bad)}
+@media (max-width:379px){.medalrow{padding:12px}.medal-cats{gap:6px}.mc{padding:7px}.mc b{font-size:13px}}
 </style>
 </head>
 <body>
-<main>
-  <header class="top">
-    <div>
-      <h1>Padel swing lab</h1>
-      <p class="sub">Hold your phone like the racket, swing, and get scored on every shot.</p>
-    </div>
+<header class="app">
+  <div class="titlerow">
+    <h1>Padel swing lab</h1>
     <span id="pill" class="pill">Idle</span>
-  </header>
-
-  <section class="card" aria-labelledby="playerHd">
-    <h2 id="playerHd">Player</h2>
-    <div class="chips" id="hand" role="group" aria-label="Playing hand">
-      <button class="chip" type="button" data-h="right" aria-pressed="true">Right-handed</button>
-      <button class="chip" type="button" data-h="left" aria-pressed="false">Left-handed</button>
-    </div>
-    <div class="field"><label for="heightIn" class="small">Your height</label>
-      <div class="unit"><input id="heightIn" type="number" inputmode="numeric" min="120" max="220" step="1" value="175"><span>cm</span></div>
-    </div>
-    <p id="playerTxt" class="small"></p>
-  </section>
-
-  <div class="row">
-    <button id="startBtn" class="primary" type="button">Start session</button>
-    <button id="demoBtn" class="ghost" type="button">Demo swing</button>
-    <button id="fsTop" class="ghost" type="button">Full screen</button>
   </div>
+  <div class="actions">
+    <button id="shotBtn" class="shotbtn" type="button" aria-haspopup="dialog" aria-controls="shotDlg"><span class="lbl">Shot: </span><b id="shotName">Forehand</b><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button id="startBtn" class="primary" type="button">Start</button>
+    <button id="demoBtn" type="button">Demo</button>
+    <button id="fsTop" class="icon" type="button" aria-label="Full screen review" title="Full screen review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" type="button" id="tab-practice" aria-controls="panel-practice" aria-selected="true" data-tab="practice">Practice</button>
+    <button role="tab" type="button" id="tab-learn" aria-controls="panel-learn" aria-selected="false" data-tab="learn">Learn</button>
+    <button role="tab" type="button" id="tab-medals" aria-controls="panel-medals" aria-selected="false" data-tab="medals">Medals</button>
+    <button role="tab" type="button" id="tab-history" aria-controls="panel-history" aria-selected="false" data-tab="history">History</button>
+    <button role="tab" type="button" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
   <p id="notice" class="notice" hidden></p>
 
-  <section>
-    <h2>Shot</h2>
-    <div id="shots" role="group" aria-label="Shot type"></div>
+  <!-- PRACTICE: live speed, the last swing and where the ball went -->
+  <section id="panel-practice" class="panel" role="tabpanel" aria-labelledby="tab-practice">
+    <section class="card meter" aria-live="polite">
+      <div class="meter-head"><h2>Racket speed</h2><b id="liveVal">0 °/s</b></div>
+      <div class="track" aria-hidden="true"><div id="liveFill" class="fill"></div><div id="liveTick" class="tick"></div></div>
+      <p id="state" class="state">Pick a shot, press Start, then swing.</p>
+    </section>
+
+    <section class="card" id="result" aria-live="polite">
+      <p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>
+    </section>
+
+    <section class="card" id="courtCard">
+      <div class="hd"><h2>Court replay</h2><div class="btns"><button id="fsOpen" class="icon" type="button" aria-label="Full screen review" title="Full screen review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="playBtn" type="button">Replay</button></div></div>
+      <canvas id="court3d" aria-label="Padel court with your position, the opponents, the target, your racket and the ball"></canvas>
+      <p id="shotTxt" class="outcome"></p>
+      <div class="seg" id="spd" role="group" aria-label="Replay speed">
+        <button class="chip" type="button" data-s="0.25" aria-pressed="false">¼×</button>
+        <button class="chip" type="button" data-s="0.5" aria-pressed="true">½×</button>
+        <button class="chip" type="button" data-s="1" aria-pressed="false">Full speed</button>
+      </div>
+      <div class="aimrow"><button id="aimBtn" type="button">Set net direction</button><span id="aimTxt" class="small"></span></div>
+      <details class="more">
+        <summary>Adjust the prediction</summary>
+        <div>
+          <div class="field"><label for="cDist" class="small">Distance from the net: <b id="cDistVal"></b></label><input id="cDist" type="range" min="1" max="9" step="0.5" value="4"></div>
+          <div class="field"><label for="cH" class="small">Contact height: <b id="cHVal"></b></label><input id="cH" type="range" min="0.3" max="3" step="0.1" value="0.9"></div>
+          <div class="field"><label for="cP" class="small">Ball power: <b id="cPVal"></b></label><input id="cP" type="range" min="60" max="140" step="5" value="100"></div>
+          <p class="small">Distance and height start from where this shot is usually played and from your height; changes are kept for each shot. Adjust Ball power until the landing spots match what you see on a real court. Ball speed comes from your hand speed and wrist rotation, the racket points the way the top of the phone points, and a typical spin is assumed for each shot. Left-right aim needs Set net direction; without it the ball goes straight, except the smash x4. The net is 88 cm high in the middle and the court is 10 m by 20 m.</p>
+        </div>
+      </details>
+    </section>
+
+    <details class="card-d" id="pathDetails">
+      <summary>3D swing path and target</summary>
+      <div id="view3dCard">
+        <div class="hd"><span class="small">Your hand path in 3D, compared with a saved target swing.</span><button id="setTarget" type="button">Set as target</button></div>
+        <canvas id="view3d" aria-label="3D swing path with target tunnel"></canvas>
+        <div class="ramp" aria-hidden="true"></div>
+        <div class="ramplab"><span>0 m/s</span><span id="rampMax">8 m/s</span></div>
+        <p id="matchTxt" class="small"></p>
+        <label for="tw" class="small">Tunnel width: <span id="twVal">20 cm</span></label>
+        <input id="tw" type="range" min="8" max="40" step="2" value="20">
+        <div class="row" style="margin-top:12px"><button id="resetView" type="button">Reset view</button><button id="clearTarget" type="button">Clear target</button></div>
+        <p class="small" style="margin:12px 0 0">Tunnel and swing use the same speed colours. The path is estimated from the sensors and drifts, so use it to compare swings, not to measure distance. Drag to rotate, pinch to zoom.</p>
+      </div>
+    </details>
   </section>
 
-  <section class="card" id="techCard">
-    <div class="hd"><h2 id="techTitle">How to hit it</h2><button id="techPlay" type="button">Pause</button></div>
-    <div class="chips" id="techView" role="group" aria-label="View">
-      <button class="chip" type="button" data-v="court" aria-pressed="true">On court</button>
-      <button class="chip" type="button" data-v="move" aria-pressed="false">The move</button>
-    </div>
-    <canvas id="tech3d" aria-label="3D view of the selected shot: on court it shows where you and the opponents are, where the ball comes from and where to aim. The text and steps below describe it."></canvas>
-    <p id="techCap" class="small" style="margin:8px 0 0;min-height:1.4em"></p>
-    <div class="chips" id="techSpd" role="group" aria-label="Animation speed">
-      <button class="chip" type="button" data-s="0.3" aria-pressed="true">Slow motion</button>
-      <button class="chip" type="button" data-s="1" aria-pressed="false">Real speed</button>
-    </div>
-    <div id="techWhen" class="when"></div>
-    <ol class="phases" id="techPhases"></ol>
-    <p class="small" style="margin:12px 0 0">On court: you are in blue, your partner is faded, the opponents are in red. The red dashed line is how the ball comes to you, the yellow dashed line is your shot, and the green circle is where to aim. The move: the coloured line is the path of the racket head: blue where it moves slowly, orange where it is fastest. The fastest part should be at contact. Tap a step to pause on it. Drag to rotate, pinch to zoom. The player is drawn to your height and mirrored if you are left-handed.</p>
+  <!-- LEARN: when to play the shot and the move to make -->
+  <section id="panel-learn" class="panel" role="tabpanel" aria-labelledby="tab-learn" hidden>
+    <section class="card" id="techCard">
+      <div class="hd"><h2 id="techTitle">How to hit it</h2><button id="techPlay" type="button">Pause</button></div>
+      <div class="seg" id="techView" role="group" aria-label="View">
+        <button class="chip" type="button" data-v="court" aria-pressed="true">On court</button>
+        <button class="chip" type="button" data-v="move" aria-pressed="false">The move</button>
+      </div>
+      <canvas id="tech3d" aria-label="3D view of the selected shot: on court it shows where you and the opponents are, where the ball comes from and where to aim. The text and steps below describe it."></canvas>
+      <div class="techbar"><p id="techCap" class="small"></p>
+        <div class="seg" id="techSpd" role="group" aria-label="Animation speed">
+          <button class="chip" type="button" data-s="0.3" aria-pressed="true">Slow</button>
+          <button class="chip" type="button" data-s="1" aria-pressed="false">Real speed</button>
+        </div>
+      </div>
+      <div id="techWhen" class="when"></div>
+      <ol class="phases" id="techPhases"></ol>
+      <details class="more">
+        <summary>How to read this view</summary>
+        <div><p class="small">On court: you are in blue, your partner is faded and the opponents are in red. The red dashed line is how the ball comes to you, the yellow dashed line is your shot, and the green circle is where to aim. The move: the coloured line is the path of the racket head, blue where it moves slowly and orange where it is fastest; the fastest part should be at contact. Tap a step to pause on it. Drag to rotate, pinch to zoom. The player is drawn to your height and mirrored if you are left-handed.</p></div>
+      </details>
+    </section>
   </section>
 
-  <section class="card" aria-live="polite">
-    <div class="meter-head"><h2>Racket speed</h2><b id="liveVal">0 °/s</b></div>
-    <div class="track" aria-hidden="true"><div id="liveFill" class="fill"></div><div id="liveTick" class="tick"></div></div>
-    <p id="state" class="state">Press Start, pick a shot, then swing.</p>
+  <!-- MEDALS: gold, silver and bronze for every swing, and an overview for each shot -->
+  <section id="panel-medals" class="panel" role="tabpanel" aria-labelledby="tab-medals" hidden>
+    <section class="card" id="medalSum" aria-live="polite">
+      <div class="hd"><h2>Medals</h2>
+        <div class="seg" id="medalScope" role="group" aria-label="Show medals for">
+          <button class="chip" type="button" data-scope="session" aria-pressed="true">This session</button>
+          <button class="chip" type="button" data-scope="all" aria-pressed="false">All time</button>
+        </div>
+      </div>
+      <div id="medalTotals"></div>
+    </section>
+    <div id="medalShots" class="stack"></div>
+    <details class="card-d" id="medalTodo" hidden><summary id="medalTodoHd">Shots with no swings yet</summary><div><div class="chips" id="medalTodoList"></div></div></details>
+    <details class="card-d">
+      <summary>How medals work</summary>
+      <div class="howmed">
+        <p>Every swing is judged on three things, using the same prediction as the court replay. Each one wins gold, silver, bronze or nothing.</p>
+        <p><b>Aim:</b> how close the ball lands to the target. Gold within 1 m, silver within 2 m, bronze within 3 m. A smash that flies out over the wall and wins the point is gold. Until you set the net direction, only depth counts (too long or too short), not left and right.</p>
+        <p><b>Speed:</b> your fastest racket speed. Gold in the sweet spot for the shot, silver anywhere in the target range, bronze just outside it. For drives, smashes and shots off the glass the sweet spot is the faster part of the range. For touch shots like the bandeja, lob and drop shot it is the middle of the range.</p>
+        <p><b>Smoothness:</b> gold for one smooth push that is fastest 50–85% of the way through the swing. Each extra push, and peaking too early or too late, drops it a level.</p>
+        <p><b>Swing medal:</b> 3 points for each gold, 2 for silver and 1 for bronze. 8 or 9 points wins gold, 6 or 7 silver, 4 or 5 bronze. The ball has to land in to win a swing medal. Points in the totals add up your swing medals the same way.</p>
+        <p>All time keeps your real swings on this phone. Demo swings only count in This session.</p>
+      </div>
+    </details>
+    <div class="row" id="medalResetRow" hidden><button id="medalReset" type="button">Reset all-time medals</button></div>
   </section>
 
-  <section class="card" id="result" aria-live="polite">
-    <p class="empty">No swings yet. Your score, a breakdown and coaching tips show up here after each swing.</p>
+  <!-- HISTORY: this session's swings -->
+  <section id="panel-history" class="panel" role="tabpanel" aria-labelledby="tab-history" hidden>
+    <section class="card">
+      <div class="hd"><h2 id="sumTitle">This session</h2><button id="resetBtn" type="button">Clear</button></div>
+      <div class="stats" id="stats"></div>
+      <ul class="hist" id="hist"></ul>
+      <p class="small histnote">Tap a swing to review it in Practice.</p>
+    </section>
   </section>
 
-  <section class="card" id="courtCard">
-    <div class="hd"><h2>Court replay</h2><div class="row"><button id="fsOpen" type="button">Full screen</button><button id="playBtn" type="button">Replay</button></div></div>
-    <canvas id="court3d" aria-label="Padel court with net, racket and ball"></canvas>
-    <div class="row aimrow"><button id="aimBtn" type="button">Set net direction</button><span id="aimTxt" class="small"></span></div>
-    <p id="shotTxt" style="margin:12px 0 0"></p>
-    <div class="chips" id="spd" role="group" aria-label="Replay speed">
-      <button class="chip" type="button" data-s="0.25" aria-pressed="false">¼× speed</button>
-      <button class="chip" type="button" data-s="0.5" aria-pressed="true">½× speed</button>
-      <button class="chip" type="button" data-s="1" aria-pressed="false">Full speed</button>
-    </div>
-    <div class="field"><label for="cDist" class="small">Distance from the net: <b id="cDistVal"></b></label><input id="cDist" type="range" min="1" max="9" step="0.5" value="4"></div>
-    <div class="field"><label for="cH" class="small">Contact height: <b id="cHVal"></b></label><input id="cH" type="range" min="0.3" max="3" step="0.1" value="0.9"></div>
-    <div class="field"><label for="cP" class="small">Ball power: <b id="cPVal"></b></label><input id="cP" type="range" min="60" max="140" step="5" value="100"></div>
-    <p class="small" style="margin:12px 0 0">The prediction assumes you hit straight down the court from the distance and height above. Ball speed is estimated from your hand speed and wrist rotation, and the racket points the way the top of the phone points. A typical amount of spin is assumed for each shot. Left-right aim is not predicted, except that the smash x4 is aimed at the side wall. Contact heights start from your height in Player, and you can change them for each shot. Adjust Ball power until the landing spots match what you see on a real court. Net height is 88 cm in the middle, and the court is 10 m wide and 20 m long.</p>
+  <!-- SETTINGS: player, detection, help -->
+  <section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <section class="card" aria-labelledby="playerHd">
+      <h2 id="playerHd">Player</h2>
+      <div class="seg" id="hand" role="group" aria-label="Playing hand">
+        <button class="chip" type="button" data-h="right" aria-pressed="true">Right-handed</button>
+        <button class="chip" type="button" data-h="left" aria-pressed="false">Left-handed</button>
+      </div>
+      <div class="field"><label for="heightIn" class="small">Your height</label>
+        <div class="unit"><input id="heightIn" type="number" inputmode="numeric" min="120" max="220" step="1" value="175"><span>cm</span></div>
+      </div>
+      <p id="playerTxt" class="small"></p>
+    </section>
+    <section class="card" aria-labelledby="detHd">
+      <h2 id="detHd">Swing detection and sound</h2>
+      <div class="field"><label for="sens" class="small">Sensitivity: <b id="sensVal">1.0×</b></label>
+        <input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1"></div>
+      <label class="check" for="speak"><input id="speak" type="checkbox" checked> Read feedback aloud</label>
+    </section>
+    <section class="card" aria-labelledby="holdHd">
+      <h2 id="holdHd">How to hold the phone</h2>
+      <p class="small">Grip the phone like a racket handle, with the screen facing the way the racket face would. Use a case and a firm grip or a wrist strap, and swing in open space without a ball.</p>
+      <p class="small">Scores compare each swing with typical ranges for the shot. They are starting estimates for a phone in hand, so use the trend across your swings more than any single number.</p>
+    </section>
   </section>
-
-  <section>
-    <div class="hd"><h2 id="sumTitle">This session</h2><button id="resetBtn" type="button">Clear</button></div>
-    <div class="stats" id="stats"></div>
-    <ul class="hist" id="hist"></ul>
-  </section>
-
-  <details id="pathDetails">
-    <summary>3D swing path and target</summary>
-    <div id="view3dCard">
-    <div class="hd"><span class="small">Your hand path in 3D, compared with a saved target swing.</span><button id="setTarget" type="button">Set as target</button></div>
-    <canvas id="view3d" aria-label="3D swing path with target tunnel"></canvas>
-    <div class="ramp" aria-hidden="true"></div>
-    <div class="ramplab"><span>0 m/s</span><span id="rampMax">8 m/s</span></div>
-    <p id="matchTxt" class="small"></p>
-    <label for="tw" class="small">Tunnel width: <span id="twVal">20 cm</span></label>
-    <input id="tw" type="range" min="8" max="40" step="2" value="20">
-    <div class="row" style="margin-top:12px"><button id="resetView" type="button">Reset view</button><button id="clearTarget" type="button">Clear target</button></div>
-    <p class="small" style="margin:12px 0 0">Tunnel and swing use the same speed colours. The path is estimated from the sensors and drifts, so use it to compare swings, not to measure distance. Drag to rotate, pinch to zoom.</p>
-    </div>
-  </details>
-
-  <details>
-    <summary>Settings</summary>
-    <div>
-      <label for="sens">Sensitivity: <span id="sensVal">1.0×</span></label>
-      <input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1">
-      <label for="speak"><input id="speak" type="checkbox" checked> Read feedback aloud</label>
-    </div>
-  </details>
-
-  <details>
-    <summary>How to hold the phone</summary>
-    <div>
-      <p>Grip the phone like a racket handle, with the screen facing the way the racket face would. Use a case and a firm grip or a wrist strap, and swing in open space without a ball.</p>
-      <p>Scores compare each swing with typical ranges for the shot. They are starting estimates for a phone in hand, so use the trend across your swings more than any single number.</p>
-    </div>
-  </details>
 </main>
+
+<dialog id="shotDlg" aria-labelledby="shotDlgTitle">
+  <div class="dlg-hd"><h2 id="shotDlgTitle">Choose a shot</h2><button id="shotClose" class="icon" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="shots" role="group" aria-label="Shot type"></div>
+</dialog>
 
 <div id="fs" class="fs" hidden role="dialog" aria-modal="true" aria-labelledby="fsTitle">
   <div class="fs-bar">
@@ -746,7 +914,7 @@ S.hand='right'; S.height=175;
 const player=()=>({H:S.height/100, hs:S.hand==='left'?-1:1});
 const curRes=()=>S.hist[S.cur]||null;
 S.netYaw=null;
-const AIM_HINT='To see your left-right aim, start a session, point the top of the phone at the net and tap Set net direction.';
+const AIM_HINT='To see your left-right aim: press Start, point the top of the phone at the net, then tap.';
 
 function applyPos(){ // distance from each shot's usual position, contact height from your height; your own changes are kept
   const p=S._prefPos||{}, hd=contactHeights(S.height/100), pl=player();
@@ -763,6 +931,8 @@ function loadPrefs(){
     if(p.power) S.power=clamp(+p.power,0.6,1.4);
     if(p.hand==='left'||p.hand==='right') S.hand=p.hand;
     if(p.techView==='court'||p.techView==='move') TS.view=p.techView;
+    if(['practice','learn','medals','history','settings'].includes(p.tab)) S.tab=p.tab;
+    if(p.medalScope==='all'||p.medalScope==='session') S.medalScope=p.medalScope;
     if(p.height) S.height=clamp(Math.round(+p.height),120,220);
     S._prefPos=p;
     if(p.tw) $('tw').value=clamp(+p.tw,8,40);
@@ -770,7 +940,7 @@ function loadPrefs(){
   }catch(e){}
 }
 function savePrefs(){
-  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,techView:TS.view,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,posVer:2,tw:+$('tw').value,target:S.target})); }catch(e){}
+  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,techView:TS.view,tab:S.tab,medalScope:S.medalScope,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,posVer:2,tw:+$('tw').value,target:S.target})); }catch(e){}
 }
 
 /* ---------- colours and canvas ---------- */
@@ -881,7 +1051,7 @@ async function startSession(){
   window.addEventListener('devicemotion',onMotion);
   window.addEventListener('deviceorientation',onOrient);
   S.running=true; S.gotMotion=false; S.cap=null;
-  $('startBtn').textContent='Stop session'; $('startBtn').classList.add('running');
+  $('startBtn').textContent='Stop'; $('startBtn').classList.add('running');
   setPill('Waiting',''); setState('Waiting for the motion sensors…');
   setTimeout(()=>{
     if(S.running&&!S.gotMotion){ setPill('No sensor','warn'); showNotice('No motion data is coming in. This device may not have a gyroscope. Use Demo swing to try the app.'); }
@@ -893,7 +1063,7 @@ function stopSession(){
   window.removeEventListener('deviceorientation',onOrient);
   S.running=false; S.cap=null; S.live=0; S.netYaw=null; // the sensors' heading may restart, so aim again next session
   $('aimTxt').textContent=AIM_HINT;
-  $('startBtn').textContent='Start session'; $('startBtn').classList.remove('running');
+  $('startBtn').textContent='Start'; $('startBtn').classList.remove('running');
   setPill('Idle',''); setState(S.hist.length?'Session paused. Press Start to carry on.':'Press Start, pick a shot, then swing.');
   wake(false); kick();
 }
@@ -1013,9 +1183,12 @@ function addResult(r,demo){
   r.demo=demo; r.at=new Date(); r.netYaw=demo?0:S.netYaw; // demo swings are made facing the net
   S.hist.push(r); S.cur=S.hist.length-1;
   r.result=outcomeWords(r);
+  awardMedal(r); S.freshMedal=true;
   setState(`${SHOTS[r.shot].label}: ${r.score}. ${r.result?r.result+'. ':''}${r.tips[0][0]}`);
   renderResult(); renderHist();
   fitPathCam(); fitPathCam(fsPathOrbit); refreshPathViews(); play();
+  if(S.tab&&S.tab!=='practice') $('tab-practice').classList.add('dot');
+  renderMedals();
   speak(r);
 }
 let speechReady=false;
@@ -1043,7 +1216,7 @@ function outcomeWords(r){
 }
 function speak(r){
   if(!$('speak').checked||!('speechSynthesis' in window)) return;
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.result?r.result+'. ':''}Score ${r.score}. ${r.tips[0][1]}.`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.medal&&r.medal.m?TIER[r.medal.m]+' medal. ':''}${r.result?r.result+'. ':''}Score ${r.score}. ${r.tips[0][1]}.`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
 }
 function renderResult(){
   const el=$('result'), r=curRes();
@@ -1051,7 +1224,8 @@ function renderResult(){
   const sh=SHOTS[r.shot], cls=v=>v>=0.8?'good':v>=0.5?'warn':'bad';
   const spMax=Math.max(2000,r.peak*1.1), duMax=Math.max(1000,sh.dur[1]*1.6,r.dur*1.1), pf=Math.round(r.peakFrac*100);
   const metric=(label,val,target,v,lo,hi,max,sc)=>`<div class="metric"><div class="l"><b>${label}: ${val}</b><span>${target}</span></div><div class="mtrack" aria-hidden="true"><div class="band" style="left:${lo/max*100}%;width:${(hi-lo)/max*100}%"></div><div class="dot ${cls(sc)}" style="left:${clamp(v/max,0,1)*100}%"></div></div></div>`;
-  let html=`<div class="score-line"><div class="score">${r.score}<small>/100</small></div><div class="verdict">${r.verdict}<span>${sh.label} · swing ${S.cur+1}${r.demo?' · demo':''}</span></div><button type="button" class="fsbtn" data-fs>Full screen</button></div>`;
+  let html=`<div class="score-line"><div class="score">${r.score}<small>/100</small></div><div class="verdict">${r.verdict}<span>${sh.label} · swing ${S.cur+1}${r.demo?' · demo':''}</span></div><button type="button" class="icon" data-fs aria-label="Full screen review" title="Full screen review"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>`;
+  html+=medalBlock(r,S.freshMedal); S.freshMedal=false;
   html+=metric('Peak speed',`${fmt(r.peak)} °/s`,`target ${fmt(sh.speed[0])}–${fmt(sh.speed[1])}`,r.peak,sh.speed[0],sh.speed[1],spMax,r.sc.speed);
   html+=metric('Swing length',`${Math.round(r.dur)} ms`,`target ${sh.dur[0]}–${sh.dur[1]}`,r.dur,sh.dur[0],sh.dur[1],duMax,r.sc.dur);
   html+=metric('Speed peak',`${pf}% through`,'target 50–85%',pf,50,85,100,r.sc.timing);
@@ -1105,7 +1279,111 @@ function renderHist(){
   $('stats').innerHTML=[['Swings',h.length],['Average',avg(h)],['Best',h.length?Math.max(...h.map(r=>r.score)):'–'],['Last 5',avg(h.slice(-5))]]
     .map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   $('hist').innerHTML=h.map((r,i)=>({r,i})).reverse().slice(0,50).map(({r,i})=>
-    `<li><button type="button" data-i="${i}" aria-current="${i===S.cur}"><span class="m">#${i+1}</span><span>${SHOTS[r.shot].label}${r.demo?' <span class="m">demo</span>':''}</span><span class="m">${fmt(r.peak)} °/s</span><span class="sc">${r.score}</span></button></li>`).join('');
+    `<li><button type="button" data-i="${i}" aria-current="${i===S.cur}"><span class="m">#${i+1}</span><span>${SHOTS[r.shot].label}${r.demo?' <span class="m">demo</span>':''}</span><span class="m">${fmt(r.peak)} °/s</span>${r.medal?medalSVG(r.medal.m,20):'<span></span>'}<span class="sc">${r.score}</span></button></li>`).join('');
+}
+
+/* ---------- medals: gold, silver or bronze for aim, speed and smoothness ---------- */
+const TIER=['No medal','Bronze','Silver','Gold'];
+const MEDAL_KEY='padelSwingLab.medals.v1';
+// drives, smashes and shots off the glass: the faster part of the range is the sweet spot; touch shots: the middle
+const POWER_SHOTS=new Set(['forehand','backhand','vibora','smash','bajada','fwall','bwall','x3','x4','rulo','gancho','contra']);
+let MEDALS=[];
+try{ const m=JSON.parse(localStorage.getItem(MEDAL_KEY)||'[]'); if(Array.isArray(m)) MEDALS=m.filter(x=>x&&SHOTS[x.k]); }catch(e){}
+function storeMedals(){ try{ localStorage.setItem(MEDAL_KEY,JSON.stringify(MEDALS)); }catch(e){} }
+function medalSVG(t,size){
+  size=size||28; const w=size, h=Math.round(size*1.25);
+  if(!t) return `<svg class="medal none" width="${w}" height="${h}" viewBox="0 0 32 40" aria-hidden="true"><circle cx="16" cy="25" r="11" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3.5 3" opacity=".55"/></svg>`;
+  const C=[null,['#C98A4B','#7F4A1F','#EDB683'],['#C5CCD4','#6F7A86','#F2F5F8'],['#E9B935','#946A06','#FFE38F']][t];
+  return `<svg class="medal" width="${w}" height="${h}" viewBox="0 0 32 40" aria-hidden="true"><path d="M7 0h7l5 13h-7z" fill="#2E6BB4"/><path d="M25 0h-7l-5 13h7z" fill="#D9473F"/><circle cx="16" cy="25" r="12.5" fill="${C[0]}" stroke="${C[1]}" stroke-width="1.5"/><circle cx="16" cy="25" r="8.6" fill="none" stroke="${C[2]}" stroke-width="1.3"/><text x="16" y="29.4" text-anchor="middle" font-size="12" font-weight="800" fill="${C[1]}" font-family="Inter,system-ui,sans-serif">${4-t}</text></svg>`;
+}
+function speedBands(k){
+  const [lo,hi]=SHOTS[k].speed, w=hi-lo;
+  return {3:POWER_SHOTS.has(k)?[lo+0.4*w,hi]:[lo+0.2*w,hi-0.15*w], 2:[lo,hi], 1:[lo-0.2*w,hi+0.2*w]};
+}
+const speedTier=(k,v)=>{ const b=speedBands(k); for(const t of [3,2,1]) if(v>=b[t][0]&&v<=b[t][1]) return t; return 0; };
+function smoothTier(r){
+  let t=r.bumps<=1?3:r.bumps===2?2:r.bumps===3?1:0;
+  if(r.peakFrac<0.5||r.peakFrac>0.85) t-=r.sc.timing<0.6?2:1;
+  return Math.max(0,t);
+}
+function aimTier(r){
+  let sc; try{ sc=courtScene(r); }catch(e){ return {t:0,ok:false,d:null,dp:false,won:false}; }
+  const sim=sc.sim; if(!sc.ok||!sim.land) return {t:0,ok:false,d:null,dp:false,won:false,sc};
+  const won=!!(sim.overWall||sim.overSide), dp=!sc.aimed;
+  const d=dp?Math.abs(sim.land[1]-sc.target[1]):sc.tdist; // until the net direction is set only depth counts
+  return {t:won?3:d<1?3:d<2?2:d<3?1:0, ok:true, d, dp, won, sc};
+}
+function medalFor(r){
+  const A=aimTier(r), sp=speedTier(r.shot,r.peak), sm=smoothTier(r), pts=A.t+sp+sm;
+  const m=A.ok?(pts>=8?3:pts>=6?2:pts>=4?1:0):0;
+  return {k:r.shot,t:Date.now(),m,a:A.t,s:sp,sm,ok:A.ok,won:A.won,ad:A.d==null?null:Math.round(A.d*100)/100,dp:A.dp,
+    sp:Math.round(r.peak),b:r.bumps,pf:Math.round(r.peakFrac*100)/100,sc:r.score,demo:!!r.demo,pts};
+}
+// one line on the quickest way to a better medal
+function medalHint(r,M){
+  if(!M.ok) return `The ball has to land in to win a medal. ${r.result?r.result+'.':''}`;
+  if(M.a===3&&M.s===3&&M.sm===3) return 'Perfect swing: gold for aim, speed and smoothness.';
+  const order=[['a',M.a],['sm',M.sm],['s',M.s]].sort((x,y)=>x[1]-y[1]), [c,t]=order[0], nx=TIER[t+1].toLowerCase();
+  if(c==='a') return `<b>Aim:</b> land within ${[3,2,1][t]} m of the target for ${nx}${M.dp?' (depth only until you set the net direction)':''}.`;
+  if(c==='s'){ const b=speedBands(r.shot)[t+1];
+    return `<b>Speed:</b> ${r.peak<b[0]?'swing a bit faster':'ease off a little'}, ${fmt(b[0])}–${fmt(b[1])} °/s for ${nx}.`; }
+  if(r.bumps>1) return `<b>Smoothness:</b> make it one smooth push, with no stop and start, for ${nx}.`;
+  return `<b>Smoothness:</b> ${r.peakFrac<0.5?'keep speeding up all the way to contact; your speed peaked too early':'start the forward swing sooner; your speed peaked very late'}.`;
+}
+const isGood=x=>x&&x.m>0;
+function streakAt(list){ let n=0; for(let i=list.length-1;i>=0&&isGood(list[i]);i--) n++; return n; }
+function bestStreak(list){ let b=0,n=0; for(const x of list){ n=isGood(x)?n+1:0; b=Math.max(b,n); } return b; }
+function awardMedal(r){
+  const M=medalFor(r);
+  const prev=MEDALS.filter(x=>x.k===r.shot&&x.ok&&x.ad!=null).concat(S.hist.filter(h=>h!==r&&h.medal&&h.shot===r.shot&&h.medal.ok&&h.medal.ad!=null).map(h=>h.medal));
+  const best=prev.length?Math.min(...prev.map(x=>x.ad)):null;
+  r.medal=M;
+  r.medalX={hint:medalHint(r,M), pb:M.ok&&M.ad!=null&&best!=null&&M.ad<best, streak:streakAt(S.hist.map(h=>h.medal))};
+  if(!r.demo){ const rec=Object.assign({},M); delete rec.demo; delete rec.pts; MEDALS.push(rec); if(MEDALS.length>3000) MEDALS.splice(0,MEDALS.length-3000); storeMedals(); }
+}
+function medalBlock(r,fresh){
+  const M=r.medal; if(!M) return '';
+  const X=r.medalX||{}, f1=n=>n.toFixed(1);
+  const aimV=!M.ok?'not in':M.won?'point won':`${f1(M.ad)} m${M.dp?' (depth)':''}`;
+  const cat=(t,l,v)=>`<div class="mc">${medalSVG(t,22)}<span class="lb">${l}<i>${TIER[t].replace('No medal','None')}</i></span><b>${v}</b></div>`;
+  const badges=[];
+  if(X.pb) badges.push(`Best aim yet: ${f1(M.ad)} m`);
+  if(X.streak>=3) badges.push(`${X.streak} medals in a row`);
+  return `<div class="medalrow"><div class="medal-main${fresh?' fresh':''}">${medalSVG(M.m,44)}<div><b>${M.m?TIER[M.m]+' medal':'No medal'}</b><span>${M.ok?`${M.a+M.s+M.sm} of 9 points`:'The ball did not land in'}</span></div></div>`
+    +`<div class="medal-cats">${cat(M.a,'Aim',aimV)}${cat(M.s,'Speed',`${fmt(M.sp)} °/s`)}${cat(M.sm,'Smooth',r.bumps>1?`${r.bumps} pushes`:r.peakFrac<0.5||r.peakFrac>0.85?`peak ${Math.round(r.peakFrac*100)}%`:'1 push')}</div>`
+    +`<p class="medal-next">${X.hint||''}</p>${badges.length?`<div class="badges">${badges.map(b=>`<span class="badge">${b}</span>`).join('')}</div>`:''}</div>`;
+}
+/* the Medals tab */
+function medalList(){ return S.medalScope==='all'?MEDALS:S.hist.map(h=>h.medal).filter(Boolean); }
+function renderMedals(){
+  const L=medalList(), all=S.medalScope==='all';
+  for(const b of $('medalScope').children) b.setAttribute('aria-pressed',String(b.dataset.scope===(all?'all':'session')));
+  $('medalResetRow').hidden=!all||!MEDALS.length;
+  const cnt=t=>L.filter(x=>x.m===t).length, won=L.filter(isGood).length, pts=L.reduce((a,x)=>a+x.m,0);
+  if(!L.length){
+    $('medalTotals').innerHTML=`<p class="medalempty">${all?'No medals saved yet. Swing with your phone and every swing is added here. Demo swings only count in This session.':'No medals yet this session. Every swing can win gold, silver or bronze for aim, speed and smoothness. Press Start and swing, or tap Demo to see how it works.'}</p>`;
+  }else{
+    $('medalTotals').innerHTML=`<div class="mtot">${[3,2,1].map(t=>`<div class="mt">${medalSVG(t,30)}<div><b>${cnt(t)}</b><span>${TIER[t]}</span></div></div>`).join('')}</div>`
+      +`<div class="stats mstats">${[['Swings',L.length],['Medal %',Math.round(100*won/L.length)],['Points',pts],['Best run',bestStreak(L)]].map(([l,v])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  }
+  // one card per shot, the shot you played most recently first
+  const by={}; for(const x of L) (by[x.k]=by[x.k]||[]).push(x);
+  const keys=Object.keys(by).sort((a,b)=>by[b][by[b].length-1].t-by[a][by[a].length-1].t);
+  const mix=(arr,f)=>{ const n=arr.length; return `<div class="mbar" role="img" aria-label="${[3,2,1,0].map(t=>`${arr.filter(x=>f(x)===t).length} ${TIER[t].toLowerCase()}`).join(', ')}">${[3,2,1,0].map(t=>{ const c=arr.filter(x=>f(x)===t).length; return c?`<i class="t${t}" style="width:${100*c/n}%"></i>`:''; }).join('')}</div>`; };
+  $('medalShots').innerHTML=keys.map(k=>{
+    const a=by[k], sh=SHOTS[k], inn=a.filter(x=>x.ok&&x.ad!=null), b=speedBands(k), avg=f=>a.reduce((s,x)=>s+f(x),0)/a.length;
+    const last=a.slice(-12);
+    const aimTxt=inn.length?`average ${(inn.reduce((s,x)=>s+x.ad,0)/inn.length).toFixed(1)} m off · best ${Math.min(...inn.map(x=>x.ad)).toFixed(1)} m · ${Math.round(100*a.filter(x=>x.ok).length/a.length)}% in`:`no balls in yet`;
+    return `<section class="card mshot"><div class="hd"><div><h3>${sh.label}</h3><p class="sub2">${a.length} swing${a.length>1?'s':''} · ${a.filter(isGood).length} medal${a.filter(isGood).length===1?'':'s'}</p></div><button type="button" data-practise="${k}">Practise</button></div>`
+      +`<div class="mtally">${[3,2,1].map(t=>`<span title="${TIER[t]}">${medalSVG(t,18)}${a.filter(x=>x.m===t).length}<span class="sr">${TIER[t]}</span></span>`).join('')}<div class="mlast" role="img" aria-label="Last ${last.length} swings: ${last.map(x=>TIER[x.m].toLowerCase()).join(', ')}">${last.map(x=>`<i class="t${x.m}"></i>`).join('')}</div></div>`
+      +`<div class="mcat"><span class="lab">Aim</span>${mix(a,x=>x.a)}<span class="val">${aimTxt}</span></div>`
+      +`<div class="mcat"><span class="lab">Speed</span>${mix(a,x=>x.s)}<span class="val">average ${fmt(avg(x=>x.sp))} °/s · top ${fmt(Math.max(...a.map(x=>x.sp)))} · gold ${fmt(b[3][0])}–${fmt(b[3][1])}</span></div>`
+      +`<div class="mcat"><span class="lab">Smooth</span>${mix(a,x=>x.sm)}<span class="val">${Math.round(100*a.filter(x=>x.b<=1).length/a.length)}% one smooth push · peak ${Math.round(100*avg(x=>x.pf))}% through on average</span></div></section>`;
+  }).join('');
+  const todo=SHOT_GROUPS.flatMap(g=>g[1]).filter(k=>!by[k]);
+  $('medalTodo').hidden=!L.length||!todo.length;
+  $('medalTodoHd').textContent=`Shots with no swings ${all?'yet':'this session'} (${todo.length})`;
+  $('medalTodoList').innerHTML=todo.map(k=>`<button class="chip" type="button" data-practise="${k}">${SHOTS[k].label}</button>`).join('');
 }
 
 /* ---------- 3D swing path and target tunnel ---------- */
@@ -2140,8 +2418,8 @@ const fsCourtOrbit=makeOrbit($('fsCourt'),{yaw:0.38,pitch:0.3,dist:11.5,target:[
 function drawFS(){
   if(!FS.open) return;
   const r=curRes();
-  $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.result?' · '+r.result:''}`
-    :S.running?`Waiting for your first ${SHOTS[S.shot].label.toLowerCase()}…`:'No swings yet. Press Start session, or tap Demo swing.';
+  $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.medal?' · '+TIER[r.medal.m].replace('No medal','no medal')+(r.medal.m?' medal':''):''}${r.result?' · '+r.result:''}`
+    :S.running?`Waiting for your first ${SHOTS[S.shot].label.toLowerCase()}…`:'No swings yet. Press Start, or tap Demo swing.';
   $('fsPrev').disabled=S.cur<=0; $('fsNext').disabled=S.cur>=S.hist.length-1;
   drawTrace($('fsTrace'),true); drawPath3d($('fsPath'),fsPathOrbit,false);
   if(!S.anim) renderCourt($('fsCourt'),fsCourtOrbit,Infinity);
@@ -2200,16 +2478,51 @@ function buildShots(){
   $('shots').innerHTML=SHOT_GROUPS.map(([name,keys])=>`<div class="shotgrp"><span class="glab">${name}</span><div class="chips">${
     keys.map(k=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===S.shot}">${SHOTS[k].label}</button>`).join('')}</div></div>`).join('');
 }
-$('shots').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-k]'); if(!b) return;
-  S.shot=b.dataset.k;
+function pickShot(k){
+  S.shot=k;
   for(const x of $('shots').querySelectorAll('button[data-k]')) x.setAttribute('aria-pressed',String(x.dataset.k===S.shot));
+  $('shotName').textContent=SHOTS[S.shot].label;
   placeTick(); savePrefs(); loadTech();
   if(!curRes()) updateCourtCard();
-  if(!S.cap) setState(`${SHOTS[S.shot].label} selected. ${S.running?'Swing when you like.':'Press Start or tap Demo swing.'}`);
+  if(!S.cap) setState(`${SHOTS[S.shot].label} selected. ${S.running?'Swing when you like.':'Press Start or tap Demo.'}`);
+}
+const shotDlg=$('shotDlg');
+function openShots(){ try{ shotDlg.showModal(); }catch(e){ shotDlg.setAttribute('open',''); } const b=$('shots').querySelector('[aria-pressed="true"]'); if(b) b.focus(); }
+function closeShots(){ try{ shotDlg.close(); }catch(e){ shotDlg.removeAttribute('open'); } }
+$('shotBtn').addEventListener('click',openShots);
+$('shotClose').addEventListener('click',closeShots);
+shotDlg.addEventListener('click',e=>{ if(e.target===shotDlg) closeShots(); }); // tap outside to close
+$('shots').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-k]'); if(!b) return;
+  pickShot(b.dataset.k); closeShots();
 });
-$('startBtn').addEventListener('click',()=>{ primeSpeech(); S.running?stopSession():startSession(); });
-$('demoBtn').addEventListener('click',startDemo);
+/* medals tab */
+$('medalScope').addEventListener('click',e=>{ const b=e.target.closest('button[data-scope]'); if(!b) return; S.medalScope=b.dataset.scope; savePrefs(); renderMedals(); });
+$('panel-medals').addEventListener('click',e=>{ const b=e.target.closest('button[data-practise]'); if(!b) return; pickShot(b.dataset.practise); showTab('practice'); window.scrollTo(0,0); });
+let medalArm=null;
+$('medalReset').addEventListener('click',()=>{
+  const b=$('medalReset');
+  if(!medalArm){ b.classList.add('armed'); b.textContent='Tap again to delete all saved medals'; medalArm=setTimeout(()=>{ medalArm=null; b.classList.remove('armed'); b.textContent='Reset all-time medals'; },4000); return; }
+  clearTimeout(medalArm); medalArm=null; b.classList.remove('armed'); b.textContent='Reset all-time medals';
+  MEDALS=[]; storeMedals(); renderMedals();
+});
+/* tabs: Practice, Learn, Medals, History, Settings */
+function showTab(name){
+  if(S.tab&&S.tab!==name) window.scrollTo(0,0);
+  for(const t of document.querySelectorAll('.tabs [role="tab"]')){ const on=t.dataset.tab===name; t.setAttribute('aria-selected',String(on)); t.tabIndex=on?0:-1; if(on) t.classList.remove('dot'); }
+  for(const p of document.querySelectorAll('[role="tabpanel"]')) p.hidden=p.id!=='panel-'+name;
+  S.tab=name; savePrefs();
+  if(name==='medals') renderMedals();
+  requestAnimationFrame(()=>{ redrawAll(); if(name==='learn'){ TS.last=null; kick(); } });
+}
+document.querySelector('.tabs').addEventListener('click',e=>{ const t=e.target.closest('[role="tab"]'); if(t) showTab(t.dataset.tab); });
+document.querySelector('.tabs').addEventListener('keydown',e=>{ // arrow keys move between tabs
+  const tabs=[...document.querySelectorAll('.tabs [role="tab"]')], i=tabs.findIndex(t=>t.getAttribute('aria-selected')==='true');
+  const j=e.key==='ArrowRight'?(i+1)%tabs.length:e.key==='ArrowLeft'?(i+tabs.length-1)%tabs.length:-1;
+  if(j>=0){ e.preventDefault(); showTab(tabs[j].dataset.tab); tabs[j].focus(); }
+});
+$('startBtn').addEventListener('click',()=>{ primeSpeech(); if(!S.running) showTab('practice'); S.running?stopSession():startSession(); });
+$('demoBtn').addEventListener('click',()=>{ showTab('practice'); startDemo(); });
 $('pathDetails').addEventListener('toggle',()=>{ if($('pathDetails').open){ fitPathCam(); drawPath3d(); } });
 $('tw').addEventListener('input',()=>{ $('twVal').textContent=`${$('tw').value} cm`; savePrefs(); drawPath3d(); });
 $('resetView').addEventListener('click',()=>{ pathOrbit.reset(); fitPathCam(); drawPath3d(); });
@@ -2237,12 +2550,12 @@ function onCourtInput(){
 for(const id of ['cDist','cH','cP']) $(id).addEventListener('input',onCourtInput);
 $('resetBtn').addEventListener('click',()=>{
   S.hist=[]; S.cur=-1; S.anim=null; setPlayLabel('Replay');
-  renderResult(); renderHist(); refreshPathViews();
+  renderResult(); renderHist(); refreshPathViews(); renderMedals();
   setState(S.running?'Cleared. Swing when you like.':'Press Start, pick a shot, then swing.');
 });
 $('hist').addEventListener('click',e=>{
   const b=e.target.closest('button[data-i]'); if(!b) return;
-  selectSwing(+b.dataset.i);
+  selectSwing(+b.dataset.i); showTab('practice'); play();
 });
 $('sens').addEventListener('input',()=>{ S.sens=+$('sens').value; $('sensVal').textContent=`${S.sens.toFixed(1)}×`; savePrefs(); });
 $('speak').addEventListener('change',savePrefs);
@@ -2251,12 +2564,12 @@ try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.running) wake(true); });
 
 loadPrefs(); applyPos();
-buildShots(); placeTick();
+buildShots(); placeTick(); $('shotName').textContent=SHOTS[S.shot].label;
 $('sens').value=S.sens; $('sensVal').textContent=`${S.sens.toFixed(1)}×`;
 for(const x of $('spd').children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
 function playerSummary(){
   const c=S.pos, f=x=>x.toFixed(1);
-  $('playerTxt').textContent=`Contact heights for every shot start from your height, for example forehand ${f(c.forehand.h)} m, volley ${f(c.volley.h)} m, half volley ${f(c.half.h)} m, bandeja ${f(c.bandeja.h)} m and smash ${f(c.smash.h)} m. Your height and hand also size and mirror the 3D player and the demo swings.`;
+  $('playerTxt').textContent=`Contact heights are set from your height (forehand ${f(c.forehand.h)} m, volley ${f(c.volley.h)} m, smash ${f(c.smash.h)} m). Height and hand also size and mirror the 3D player and the demo swings.`;
 }
 function playerChanged(){
   savePrefs(); playerSummary(); techCam(); drawTech();
@@ -2304,6 +2617,8 @@ $('techView').addEventListener('click',e=>{
 try{ new IntersectionObserver(es=>{ for(const en of es){ TS.visible=en.isIntersecting; TS.last=null; if(TS.visible&&TS.playing) kick(); } }).observe($('techCard')); }catch(e){}
 loadTech();
 renderHist(); refreshPathViews();
+renderMedals();
+showTab(S.tab||'practice');
 </script>
 </body>
 </html>
