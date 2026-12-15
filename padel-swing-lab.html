@@ -146,20 +146,24 @@ button:disabled{opacity:.45;cursor:default}
 .fs[hidden]{display:none}
 body.fs-open{overflow:hidden}
 .fs-bar{display:flex;align-items:center;gap:6px;padding:8px 10px}
-.fs-head{flex:1;min-width:0}
+.fs-head{flex:1;min-width:0;display:flex}
+.fs-head .shotbtn{width:100%;max-width:340px;min-height:44px}
 .fs-head h2{font-size:14px}
 .fs-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-4px 10px 8px}
 .fs-info p{margin:0;flex:1 1 200px;font-size:14px}
-.fs-acts{display:flex;gap:6px}
-.fs-acts button{min-height:40px;padding:0 12px;font-size:13px}
+.fs-acts{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;width:100%}
+.fs-acts>button{flex:1 1 auto;min-width:0;min-height:40px;padding:0 8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-acts .seg{margin:0;flex:none;padding:2px}
+.fs-acts .seg button{min-height:34px;padding:0 8px;font-size:13px}
+@media (orientation:landscape){.fs-acts{width:auto;margin-left:auto}.fs-acts>button{flex:none;padding:0 12px}}
 .aimrow{margin-top:12px;align-items:center}
 .aimrow button{min-height:44px}
 .fs-bar button{min-height:44px;padding:0 12px;font-size:14px;flex:none}
 #fsPrev,#fsNext{font-size:22px;line-height:1;padding:0 12px}
-.fs-grid{flex:1;min-height:0;display:grid;gap:8px;padding:0 8px 8px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,0.75fr) minmax(0,1.1fr) minmax(0,1.5fr)}
+.fs-grid{flex:1;min-height:0;display:grid;gap:8px;padding:0 8px 8px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,0.55fr) minmax(0,2fr)}
 @media (orientation:landscape){
-  .fs-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:minmax(0,0.85fr) minmax(0,1.15fr)}
-  .fs-court{grid-column:2;grid-row:1/span 2}
+  .fs-grid{grid-template-columns:minmax(0,0.85fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr)}
+  .fs-court{grid-column:2;grid-row:1}
 }
 .fs-panel{position:relative;min-height:0;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .fs-panel h3{position:absolute;z-index:1;top:8px;left:10px;margin:0;font:600 12px/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);pointer-events:none}
@@ -177,7 +181,10 @@ header.app{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1
 header.app>*{max-width:560px;margin-left:auto;margin-right:auto}
 main{max-width:592px;padding:16px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));gap:16px}
 .titlerow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.titlerow h1{font-size:24px}
+.titlerow h1{font-size:20px;white-space:nowrap}
+.sportsw{margin:0 auto 0 0}
+.sportsw button{min-height:34px;padding:0 12px;font-size:14px}
+@media (max-width:379px){.titlerow h1{font-size:18px}.sportsw button{padding:0 9px;font-size:13px}}
 .actions{display:flex;gap:8px;margin-top:8px}
 .shotbtn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;text-align:left;padding:4px 8px 4px 12px;min-height:48px}
 .shotbtn .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -292,7 +299,11 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
 <body>
 <header class="app">
   <div class="titlerow">
-    <h1>Padel swing lab</h1>
+    <h1 id="appTitle">Swing lab</h1>
+    <div class="seg sportsw" id="sportSw" role="group" aria-label="Sport">
+      <button class="chip" type="button" data-sport="padel" aria-pressed="true">Padel</button>
+      <button class="chip" type="button" data-sport="pickle" aria-pressed="false">Pickleball</button>
+    </div>
     <span id="pill" class="pill">Idle</span>
   </div>
   <div class="actions">
@@ -341,7 +352,7 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
           <div class="field"><label for="cDist" class="small">Distance from the net: <b id="cDistVal"></b></label><input id="cDist" type="range" min="1" max="9" step="0.5" value="4"></div>
           <div class="field"><label for="cH" class="small">Contact height: <b id="cHVal"></b></label><input id="cH" type="range" min="0.3" max="3" step="0.1" value="0.9"></div>
           <div class="field"><label for="cP" class="small">Ball power: <b id="cPVal"></b></label><input id="cP" type="range" min="60" max="140" step="5" value="100"></div>
-          <p class="small">Distance and height start from where this shot is usually played and from your height; changes are kept for each shot. Adjust Ball power until the landing spots match what you see on a real court. Ball speed comes from your hand speed and wrist rotation, the racket points the way the top of the phone points, and a typical spin is assumed for each shot. Left-right aim needs Set net direction; without it the ball goes straight, except the smash x4. The net is 88 cm high in the middle and the court is 10 m by 20 m.</p>
+          <p class="small">Distance and height start from where this shot is usually played and from your height; changes are kept for each shot. Adjust Ball power until the landing spots match what you see on a real court. Ball speed comes from your hand speed and wrist rotation, the racket points the way the top of the phone points, and a typical spin is assumed for each shot. Left-right aim needs Set net direction; without it the ball goes straight, except the smash x4. <span id="courtFacts">The net is 88 cm high in the middle and the court is 10 m by 20 m.</span></p>
         </div>
       </details>
     </section>
@@ -457,17 +468,18 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
 
 <div id="fs" class="fs" hidden role="dialog" aria-modal="true" aria-labelledby="fsTitle">
   <div class="fs-bar">
-    <div class="fs-head"><h2 id="fsTitle">Swing review</h2></div>
+    <div class="fs-head"><h2 id="fsTitle" class="sr">Swing review</h2><button id="fsShot" class="shotbtn" type="button" aria-haspopup="dialog" aria-controls="shotDlg"><span class="lbl">Shot: </span><b id="fsShotName">Forehand</b><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <button id="fsPrev" type="button" aria-label="Previous swing">‹</button>
     <button id="fsNext" type="button" aria-label="Next swing">›</button>
     <button id="fsPlay" type="button">Replay</button>
     <button id="fsClose" type="button">Close</button>
   </div>
   <div class="fs-info"><p><span id="fsInfo"></span> <span id="fsLive" class="small"></span></p>
-    <div class="fs-acts"><button id="fsAim" type="button">Set net direction</button><button id="fsDemo" type="button">Demo swing</button></div></div>
+    <div class="fs-acts"><button id="fsStart" class="primary" type="button">Start</button><button id="fsAim" type="button" aria-label="Set net direction">Net direction</button><button id="fsDemo" type="button" aria-label="Demo swing">Demo</button>
+      <div class="seg" id="fsSpd" role="group" aria-label="Replay speed"><button class="chip" type="button" data-s="0.25" aria-pressed="false">¼×</button><button class="chip" type="button" data-s="0.5" aria-pressed="true">½×</button><button class="chip" type="button" data-s="1" aria-pressed="false">1×</button></div></div></div>
   <div class="fs-grid">
-    <section class="fs-panel fs-chart"><h3>Speed and smoothness</h3><canvas id="fsTrace" aria-label="Racket speed through the swing, with each separate push numbered"></canvas></section>
-    <section class="fs-panel fs-path"><h3>3D swing path</h3><canvas id="fsPath" aria-label="3D path of your hand through the swing, coloured by speed"></canvas></section>
+    <section class="fs-panel fs-chart"><h3>Speed</h3><canvas id="fsTrace" aria-label="Racket speed through the swing, with each separate push numbered"></canvas></section>
+    <section class="fs-panel fs-path" hidden><h3>3D swing path</h3><canvas id="fsPath" aria-label="3D path of your hand through the swing, coloured by speed"></canvas></section>
     <section class="fs-panel fs-court"><h3>Court replay</h3><canvas id="fsCourt" aria-label="Court replay with racket, ball and predicted landing"></canvas></section>
   </div>
 </div>
@@ -653,6 +665,48 @@ function buildPath(samples){
   }
   return {pts,sp,vmax,pk,ci,vel:vc,top,face,t};
 }
+/* Pickleball shots: speeds are the phone's rotation in °/s, as for padel. */
+Object.assign(SHOTS,{
+  pk_serve:{label:'Serve', speed:[400,950], dur:[250,550], tips:{
+    low:['Swing through the ball with a smooth upward arc so it carries deep.','More speed'],
+    high:['Very fast for a serve. Keep the arc low to high and aim deep rather than hard.','Control it']}},
+  pk_return:{label:'Return of serve', speed:[450,1050], dur:[220,500], tips:{
+    low:['A little more swing so the return goes deep.','More speed'],
+    high:['Too hard for a return. Keep it deep and give yourself time to get to the kitchen.','Shorter swing']}},
+  pk_drive:{label:'Forehand drive', speed:[700,1400], dur:[220,500], tips:{
+    low:['Drive through the ball with more speed and a low to high swing.','More speed'],
+    high:['Very fast. Keep it controlled so the ball stays in.','Ease off a little']}},
+  pk_bdrive:{label:'Backhand drive', speed:[600,1300], dur:[220,500], tips:{
+    low:['Turn your shoulders and drive through the ball.','More speed'],
+    high:['Too much for a backhand drive. Stay balanced.','Ease off a little']}},
+  pk_drop:{label:'Third-shot drop', speed:[250,650], dur:[200,450], tips:{
+    low:['A touch more lift so the ball clears the net and drops into the kitchen.','A bit more lift'],
+    high:['Too hard for a drop. Soften your grip and lift the ball gently.','Softer hands']}},
+  pk_dink:{label:'Forehand dink', speed:[150,450], dur:[150,400], tips:{
+    low:['A little more push so the dink clears the net.','A bit more push'],
+    high:['Too firm for a dink. Push the ball softly from your shoulder, no wrist.','Softer']}},
+  pk_bdink:{label:'Backhand dink', speed:[150,450], dur:[150,400], tips:{
+    low:['A little more push so the dink clears the net.','A bit more push'],
+    high:['Too firm for a dink. Keep it soft and compact.','Softer']}},
+  pk_volley:{label:'Forehand volley', speed:[300,800], dur:[120,320], tips:{
+    low:['Firm up the block with a short punch.','Punch a bit more'],
+    high:['Volleys need a short punch, not a full swing.','Shorter, less swing']}},
+  pk_bvolley:{label:'Backhand volley', speed:[300,750], dur:[120,320], tips:{
+    low:['Push the paddle forward through the ball.','Firmer block'],
+    high:['Too much swing for a volley. Keep it compact.','Shorter, less swing']}},
+  pk_reset:{label:'Reset', speed:[150,500], dur:[120,350], tips:{
+    low:['A touch more so the ball clears the net.','A bit more'],
+    high:['Too firm for a reset. Soften your grip and absorb the pace.','Softer hands']}},
+  pk_lob:{label:'Lob', speed:[400,900], dur:[220,500], tips:{
+    low:['Lift more and finish high so the lob gets over the opponents.','Lift it more'],
+    high:['Too fast for a lob. Lift the ball rather than hit it.','Slow it down']}},
+  pk_smash:{label:'Overhead smash', speed:[900,1800], dur:[180,420], tips:{
+    low:['Snap through the ball from above your head with more speed.','Need more speed'],
+    high:['Very fast. Make sure you keep control and hit down.','Control the speed']}},
+  pk_speed:{label:'Speed-up', speed:[500,1100], dur:[120,320], tips:{
+    low:['Accelerate suddenly with a compact swing to catch them off guard.','Faster'],
+    high:['Keep the speed-up compact so it stays in and you are ready for the counter.','More compact']}}
+});
 /*ANALYSIS_END*/
 
 /*SIM_START*/
@@ -676,12 +730,22 @@ function distSeg(p,a,b){
 }
 
 /* Court and ball. Court frame: x across (-5..5), y along (-10..10, net at 0, you on the negative side), z up. */
-const COURT={halfLen:10, halfWid:5, svc:6.95, netMid:0.88, netPost:0.92, glass:3, wall:4};
-const BALL_R=0.033, BALL_M=0.058, RHO=1.2, CD=0.55, GRAV=9.81;
-const KAIR=0.5*RHO*Math.PI*BALL_R*BALL_R/BALL_M;
-const HEAD_R=0.38;     // wrist to sweet spot, for racket head speed (m)
-const RACKET_LEN=0.31; // hand to centre of the racket head, for drawing (m)
-const CONTACT_X=2.5;   // where on the court width the shot is played from (m)
+/* Each sport has its own court, ball and racket. setSportConsts() swaps them in.
+   padel: 10 x 20 m with glass walls. pickleball: 20 x 44 ft (6.1 x 13.41 m), no walls, 7 ft kitchen (non-volley zone) each side. */
+const SPORT_CONSTS={
+  padel:{court:{halfLen:10, halfWid:5, svc:6.95, netMid:0.88, netPost:0.92, glass:3, wall:4, walls:true, cor:0.74, kx:0.62, cam:12},
+    ball:{r:0.033, m:0.058, cd:0.55}, headR:0.38, racketLen:0.31, contactX:2.5, paddle:false},
+  pickle:{court:{halfLen:6.705, halfWid:3.05, nvz:2.13, netMid:0.864, netPost:0.914, walls:false, cor:0.62, kx:0.7, cam:10.5},
+    ball:{r:0.037, m:0.026, cd:0.4}, headR:0.3, racketLen:0.21, contactX:1.5, paddle:true}
+};
+let SPORT='padel', COURT, BALL_R, BALL_M, CD, KAIR, HEAD_R, RACKET_LEN, CONTACT_X, PADDLE;
+const RHO=1.2, GRAV=9.81;
+function setSportConsts(sp){
+  const c=SPORT_CONSTS[sp]; SPORT=sp; COURT=c.court; BALL_R=c.ball.r; BALL_M=c.ball.m; CD=c.ball.cd;
+  KAIR=0.5*RHO*Math.PI*BALL_R*BALL_R/BALL_M; HEAD_R=c.headR; RACKET_LEN=c.racketLen; CONTACT_X=c.contactX; PADDLE=c.paddle;
+}
+setSportConsts('padel');
+const sportOf=k=>k.startsWith('pk_')?'pickle':'padel';
 // spin in rpm (+ topspin, - backspin); incoming ball speed (m/s); launch angle used when there is no tilt data;
 // default distance from the net and contact height; which side of the hand the body is on; default racket direction.
 const SHOT_PHYS={
@@ -770,7 +834,7 @@ function simulateBall(L,o){
         p=q; v=[0,-0.4,Math.min(0,nv[2])*0.2]; w=0; phase='dead'; continue;
       }
     }
-    if(phase==='air' && nv[1]<0 && np[1]<=-COURT.halfLen){ // contrapared: off your own back glass
+    if(COURT.walls && phase==='air' && nv[1]<0 && np[1]<=-COURT.halfLen){ // contrapared: off your own back glass
       const f=(-COURT.halfLen-p[1])/(np[1]-p[1]), q=cut(f), tw=t+f*dt;
       if(q[2]>=COURT.wall){ out.outcome='ownover'; phase='gone'; endAt=tw+0.4; p=np; v=nv; t+=dt; rec(t,p); continue; }
       rec(tw,q); out.ownGlassZ=q[2];
@@ -781,21 +845,23 @@ function simulateBall(L,o){
       if(phase==='air'){
         out.land=q; out.landT=tg;
         if(q[1]<=0){ out.outcome='short'; break; }
-        out.outcome='in';
-        const k=0.62+0.08*clamp(L.spin/1500,-1,1);
-        p=q; v=[nv[0]*k,nv[1]*k,-nv[2]*0.74]; w*=0.3; phase='bounced'; t=tg; continue;
+        if(!COURT.walls&&(q[1]>COURT.halfLen||Math.abs(q[0])>COURT.halfWid)){ // no walls: past the lines is out (the line itself is in)
+          out.outcome='out'; out.long=Math.max(0,q[1]-COURT.halfLen); out.wide=Math.max(0,Math.abs(q[0])-COURT.halfWid);
+        }else out.outcome='in';
+        const k=COURT.kx+0.08*clamp(L.spin/1500,-1,1);
+        p=q; v=[nv[0]*k,nv[1]*k,-nv[2]*COURT.cor]; w*=0.3; phase='bounced'; t=tg; continue;
       }
       if(phase==='bounced') out.bounce2=q;
       break;
     }
-    if((phase==='air'||phase==='bounced') && Math.abs(np[0])>=COURT.halfWid){ // side walls
+    if(COURT.walls && (phase==='air'||phase==='bounced') && Math.abs(np[0])>=COURT.halfWid){ // side walls
       const sx=Math.sign(np[0]), f=(sx*COURT.halfWid-p[0])/(np[0]-p[0]), q=cut(f), tw=t+f*dt;
       if(phase==='air'){ out.outcome='side'; out.sideZ=q[2]; rec(tw,q); p=[sx*(COURT.halfWid-0.001),q[1],q[2]]; v=[-nv[0]*0.5,nv[1]*0.8,nv[2]]; w=0; phase='rebound'; t=tw; continue; }
       const top=Math.abs(q[1])>=8?COURT.wall:3;
       if(q[2]>=top){ out.overSide=true; phase='gone'; endAt=tw+0.4; p=np; v=nv; t+=dt; rec(t,p); continue; }
       rec(tw,q); out.sideZ=q[2]; p=[sx*(COURT.halfWid-0.001),q[1],q[2]]; v=[-nv[0]*0.55,nv[1]*0.85,nv[2]*0.85]; t=tw; continue;
     }
-    if(np[1]>=COURT.halfLen && (phase==='air'||phase==='bounced')){
+    if(COURT.walls && np[1]>=COURT.halfLen && (phase==='air'||phase==='bounced')){
       const f=(COURT.halfLen-p[1])/(np[1]-p[1]), q=cut(f), tw=t+f*dt;
       if(q[2]>=COURT.wall){
         if(phase==='air') out.outcome='over'; else out.overWall=true;
@@ -855,7 +921,7 @@ function makeDemo(shotKey,now,pl,aimDeg,opts){
   lift-=((peak-sh.speed[0])/(sh.speed[1]-sh.speed[0])-0.55)*0.3; // faster swings are hit flatter
   lift+=(opts&&opts.lift)||0;
   const flaw=q<0.12?'slow':q<0.22?'early':q<0.32?'hitch':q<0.4?'long':'';
-  peak=Math.max(peak,480);
+  peak=Math.max(peak,sportOf(shotKey)==='pickle'?0:480);
   const D=durMs*1.5/1000, fP=pf*D, dt=1/60, pre=0.35, post=0.3, N=Math.round((pre+D+post)/dt);
   const w=[];
   for(let i=0;i<N;i++){
@@ -895,6 +961,40 @@ function makeDemo(shotKey,now,pl,aimDeg,opts){
   out.flaw=flaw;
   return out;
 }
+/* Pickleball shots: physics, contact height and demo swing shape. */
+Object.assign(SHOT_PHYS,{
+  pk_serve: {spin:500,   spinTxt:'light topspin',      incoming:1,  elev:18, d:7,   h:0.7,  side:-1,   top:[1,0,-0.4], k:1.5},
+  pk_return:{spin:500,   spinTxt:'light topspin',      incoming:9,  elev:14, d:7,   h:0.8,  side:-1,   top:[1,0,0]},
+  pk_drive: {spin:1200,  spinTxt:'topspin',            incoming:8,  elev:8,  d:7,   h:0.85, side:-1,   top:[1,0,0.15]},
+  pk_bdrive:{spin:900,   spinTxt:'topspin',            incoming:8,  elev:8,  d:7,   h:0.85, side:1,    top:[-1,0,0.15]},
+  pk_drop:  {spin:200,   spinTxt:'almost no spin',     incoming:9,  elev:30, d:7,   h:0.6,  side:-1,   top:[1,0,-0.2], k:1.25},
+  pk_dink:  {spin:-300,  spinTxt:'a little backspin',  incoming:4,  elev:38, d:2.2, h:0.45, side:-1,   top:[0.7,0.2,-0.6], k:1.25},
+  pk_bdink: {spin:-300,  spinTxt:'a little backspin',  incoming:4,  elev:38, d:2.2, h:0.45, side:1,    top:[-0.7,0.2,-0.6], k:1.25},
+  pk_volley:{spin:-300,  spinTxt:'a little backspin',  incoming:11, elev:4,  d:2.4, h:1.0,  side:-1,   top:[0.7,0,0.7]},
+  pk_bvolley:{spin:-300, spinTxt:'a little backspin',  incoming:11, elev:4,  d:2.4, h:1.0,  side:1,    top:[-0.7,0,0.7]},
+  pk_reset: {spin:-400,  spinTxt:'a little backspin',  incoming:12, elev:22, d:4.4, h:0.45, side:-1,   top:[0.8,0,-0.4], k:1.05},
+  pk_lob:   {spin:800,   spinTxt:'topspin',            incoming:4,  elev:38, d:2.4, h:0.6,  side:-1,   top:[1,0,0]},
+  pk_smash: {spin:200,   spinTxt:'almost no spin',     incoming:3,  elev:-15,d:2.6, h:2.2,  side:-0.4, top:[0,0.2,1]},
+  pk_speed: {spin:900,   spinTxt:'topspin',            incoming:4,  elev:6,  d:2.3, h:0.9,  side:-1,   top:[0.9,0,0.4]}
+});
+Object.assign(CONTACT_FROM_HEIGHT,{pk_serve:[0.38,0], pk_return:[0.46,0], pk_drive:[0.5,0], pk_bdrive:[0.5,0], pk_drop:[0.36,0],
+  pk_dink:[0.26,0], pk_bdink:[0.26,0], pk_volley:[0.58,0], pk_bvolley:[0.58,0], pk_reset:[0.26,0], pk_lob:[0.34,0],
+  pk_smash:[1.15,0.2], pk_speed:[0.5,0]});
+Object.assign(DEMO_GEO,{
+  pk_serve: {e1:[0.5,0,-0.85],  e2:[0.2,1,0.5],   up:-0.3, open:0.35},
+  pk_return:{e1:[1,0,0],        e2:[0,1,0.16],    up:0.15, open:0.15},
+  pk_drive: {e1:[1,0,0],        e2:[0,1,0.12],    up:0.15, open:0.08},
+  pk_bdrive:{e1:[-1,0,0],       e2:[0,1,0.12],    up:0.15, open:0.08},
+  pk_drop:  {e1:[1,0,-0.3],     e2:[0,1,0.4],     up:-0.1, open:0.4},
+  pk_dink:  {e1:[0.8,0,-0.6],   e2:[0,1,0.5],     up:-0.4, open:0.55},
+  pk_bdink: {e1:[-0.8,0,-0.6],  e2:[0,1,0.5],     up:-0.4, open:0.55},
+  pk_volley:{e1:[0.8,0,0.6],    e2:[0,1,0.06],    up:0.3,  open:0.1},
+  pk_bvolley:{e1:[-0.8,0,0.6],  e2:[0,1,0.06],    up:0.3,  open:0.1},
+  pk_reset: {e1:[1,0,-0.3],     e2:[0,1,0.35],    up:-0.2, open:0.45},
+  pk_lob:   {e1:[1,0,-0.2],     e2:[0,1,0.45],    up:0,    open:0.4},
+  pk_smash: {e1:[0,0.22,1],     e2:[0,1,-0.3],    up:0,    open:0},
+  pk_speed: {e1:[1,0,0.2],      e2:[0,1,0.05],    up:0.15, open:0.05}
+});
 /*SIM_END*/
 
 /* ---------------- app ---------------- */
@@ -907,7 +1007,8 @@ const S={
   hist:[], cur:-1, target:null, neutral:null,
   buf:[], cap:null, cool:0, live:0, shown:0,
   ori:{a:null,b:null,g:null}, sign:1, signEst:1, grav:null,
-  speed:0.5, power:1, pos:{}, anim:null, wake:null
+  speed:0.5, power:1, pos:{}, anim:null, wake:null,
+  sport:'padel', bySport:{padel:{hist:[],cur:-1,shot:'forehand'},pickle:{hist:[],cur:-1,shot:'pk_dink'}}
 };
 S.hand='right'; S.height=175;
 { const hd=contactHeights(1.75); for(const k in SHOT_PHYS) S.pos[k]={d:SHOT_PHYS[k].d,h:hd[k]}; }
@@ -924,7 +1025,9 @@ function applyPos(){ // distance from each shot's usual position, contact height
 function loadPrefs(){
   try{
     const p=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(!p) return;
-    if(SHOTS[p.shot]) S.shot=p.shot;
+    if(p.shots) for(const k of ['padel','pickle']) if(SHOTS[p.shots[k]]&&sportOf(p.shots[k])===k) S.bySport[k].shot=p.shots[k];
+    if(SHOTS[p.shot]&&sportOf(p.shot)==='padel') S.shot=p.shot;
+    if(p.sport==='pickle') S._sport='pickle';
     if(p.sens) S.sens=clamp(+p.sens,0.6,1.6);
     if(typeof p.speak==='boolean') $('speak').checked=p.speak;
     if([0.25,0.5,1].includes(p.speed)) S.speed=p.speed;
@@ -940,7 +1043,7 @@ function loadPrefs(){
   }catch(e){}
 }
 function savePrefs(){
-  try{ localStorage.setItem(PREF_KEY,JSON.stringify({shot:S.shot,techView:TS.view,tab:S.tab,medalScope:S.medalScope,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,posVer:2,tw:+$('tw').value,target:S.target})); }catch(e){}
+  try{ localStorage.setItem(PREF_KEY,JSON.stringify({sport:SPORT,shots:{padel:SPORT==='padel'?S.shot:S.bySport.padel.shot,pickle:SPORT==='pickle'?S.shot:S.bySport.pickle.shot},shot:S.shot,techView:TS.view,tab:S.tab,medalScope:S.medalScope,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,posVer:2,tw:+$('tw').value,target:S.target})); }catch(e){}
 }
 
 /* ---------- colours and canvas ---------- */
@@ -1051,7 +1154,7 @@ async function startSession(){
   window.addEventListener('devicemotion',onMotion);
   window.addEventListener('deviceorientation',onOrient);
   S.running=true; S.gotMotion=false; S.cap=null;
-  $('startBtn').textContent='Stop'; $('startBtn').classList.add('running');
+  $('startBtn').textContent='Stop'; $('startBtn').classList.add('running'); $('fsStart').textContent='Stop';
   setPill('Waiting',''); setState('Waiting for the motion sensors…');
   setTimeout(()=>{
     if(S.running&&!S.gotMotion){ setPill('No sensor','warn'); showNotice('No motion data is coming in. This device may not have a gyroscope. Use Demo swing to try the app.'); }
@@ -1063,7 +1166,7 @@ function stopSession(){
   window.removeEventListener('deviceorientation',onOrient);
   S.running=false; S.cap=null; S.live=0; S.netYaw=null; // the sensors' heading may restart, so aim again next session
   $('aimTxt').textContent=AIM_HINT;
-  $('startBtn').textContent='Start'; $('startBtn').classList.remove('running');
+  $('startBtn').textContent='Start'; $('startBtn').classList.remove('running'); $('fsStart').textContent='Start';
   setPill('Idle',''); setState(S.hist.length?'Session paused. Press Start to carry on.':'Press Start, pick a shot, then swing.');
   wake(false); kick();
 }
@@ -1197,11 +1300,20 @@ function primeSpeech(){
   try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); speechReady=true; }catch(e){}
 }
 /* Where the predicted ball goes, in a few words: in, net, or glass. Uses the same prediction as the court replay. */
+// a serve that lands in but in the wrong place: padel past the service line; pickleball in the kitchen (line included) or the wrong service court
+function serveFault(shot,sim,target){
+  if(sim.outcome!=='in'||!sim.land) return null;
+  if(shot==='serve'&&sim.land[1]>COURT.svc) return 'long';
+  if(shot==='pk_serve'){ if(sim.land[1]<=COURT.nvz) return 'kitchen'; if(target&&sim.land[0]*Math.sign(target[0]||-1)<0) return 'box'; }
+  return null;
+}
+const FAULT_WORDS={long:'Fault, the serve is long',kitchen:'Fault, the serve lands in the kitchen',box:'Fault, the serve lands in the wrong service court'};
 function outcomeWords(r){
   try{
-    const sim=courtScene(r).sim;
+    const sim=courtScene(r).sim, fault=serveFault(r.shot,sim,courtScene(r).target);
+    if(fault) return FAULT_WORDS[fault];
+    if(sim.outcome==='out'){ const m=Math.max(sim.long,sim.wide); return `Out, ${m<0.25?'just':(Math.round(m*2)/2)+' metres'} ${sim.long>=sim.wide?'long':'wide'}`; }
     if(sim.outcome==='in'){
-      if(r.shot==='serve'&&sim.land[1]>COURT.svc) return 'Fault, the serve is long';
       const pre=sim.ownGlassZ!=null?'Off your glass and in':'In';
       const sc=courtScene(r), tgt=sc.tdist==null?'':sc.tdist<1?', on target':`, ${(Math.round(sc.tdist*2)/2).toString()} metres off target, ${missWords(sc)}`;
       if(sim.overSide) return `${pre}, then out over the side wall, point won`;
@@ -1287,7 +1399,7 @@ function renderHist(){
 const TIER=['No medal','Bronze','Silver','Gold'];
 const MEDAL_KEY='padelSwingLab.medals.v1';
 // drives, smashes and shots off the glass: the faster part of the range is the sweet spot; touch shots: the middle
-const POWER_SHOTS=new Set(['forehand','backhand','vibora','smash','bajada','fwall','bwall','x3','x4','rulo','gancho','contra']);
+const POWER_SHOTS=new Set(['forehand','backhand','vibora','smash','bajada','fwall','bwall','x3','x4','rulo','gancho','contra','pk_drive','pk_bdrive','pk_smash','pk_speed']);
 let MEDALS=[];
 try{ const m=JSON.parse(localStorage.getItem(MEDAL_KEY)||'[]'); if(Array.isArray(m)) MEDALS=m.filter(x=>x&&SHOTS[x.k]); }catch(e){}
 function storeMedals(){ try{ localStorage.setItem(MEDAL_KEY,JSON.stringify(MEDALS)); }catch(e){} }
@@ -1356,7 +1468,7 @@ function medalBlock(r,fresh){
     +`${M.ok&&M.dp&&!M.won?'<p class="small medal-dp">Aim counts depth only until you tap Set net direction.</p>':''}<p class="medal-next">${X.hint||''}</p>${badges.length?`<div class="badges">${badges.map(b=>`<span class="badge">${b}</span>`).join('')}</div>`:''}</div>`;
 }
 /* the Medals tab: each shot keeps only its best medal */
-function medalList(){ return S.medalScope==='all'?MEDALS:S.hist.filter(h=>h.medal&&!h.demo).map(h=>h.medal); }
+function medalList(){ return (S.medalScope==='all'?MEDALS:S.hist.filter(h=>h.medal&&!h.demo).map(h=>h.medal)).filter(x=>sportOf(x.k)===SPORT); }
 function renderMedals(){
   const L=medalList(), all=S.medalScope==='all', ALL=SHOT_GROUPS.flatMap(g=>g[1]);
   for(const b of $('medalScope').children) b.setAttribute('aria-pressed',String(b.dataset.scope===(all?'all':'session')));
@@ -1498,13 +1610,13 @@ function drawPath3d(c,orbit,inPage,tau){
     if(!still){ i=0; while(i<T.length-2&&T[i+1]<=tau) i++; f=clamp((tau-T[i])/((T[i+1]-T[i])||1),0,1); }
     const j=Math.min(T.length-1,i+1), hand=lerp3(cur.pts[i],cur.pts[j],f);
     const tp=cur.top[i]?V.norm(lerp3(cur.top[i],cur.top[j],f)):null, fc=cur.top[i]?V.norm(lerp3(cur.face[i],cur.face[j],f)):null;
+    if(cur.top[cur.ci]){ ctx.globalAlpha=0.35; drawRacket(ctx,vw,K,[0,0,0],V.norm(cur.top[cur.ci]),V.norm(cur.face[cur.ci])); ctx.globalAlpha=1; } // racket at the point of impact
     if(!still){ ctx.strokeStyle=K.ball; ctx.lineWidth=2; if(dot3(ctx,vw,HD,0.033,6)) ctx.stroke(); } // contact point
     // body, racket and ball, the furthest from the camera drawn first
     const prims=[];
     if(tp){
       if(pb){ const Hc=pb.sc.hand[pb.sc.pk], J=bodyAt(pb.sc,tau,V.add(hand,Hc),tp,fc), o={s:J.s};
         for(const k in J){ const v=J[k]; if(Array.isArray(v)) o[k]=(k==='top'||k==='face'||k==='hf')?v:V.sub(v,Hc); }
-        o.rW=hand; o.rE=ikJoint(o.rS,reachTo(o.rS,hand,(SK.upper+SK.fore)*J.s),SK.upper*J.s,SK.fore*J.s,V.sub(o.rE,o.rS)); o.rk=V.add(hand,V.mul(tp,RACKET_LEN));
         pushFigure(prims,ctx,vw,K,o,'body');
       }else prims.push({z:camZ(vw,hand),d:()=>drawRacket(ctx,vw,K,hand,tp,fc)});
     }
@@ -1519,7 +1631,7 @@ function drawPath3d(c,orbit,inPage,tau){
   if(cur&&tgt){
     txt=`${matchPct(cur,tgt,tw)}% of this swing stays inside the target tunnel. Peak hand speed ${cur.vmax.toFixed(1)} m/s, target ${tgt.vmax.toFixed(1)} m/s.`;
     if(tgt.shot!==cur.shot) txt+=` The target is a ${SHOTS[tgt.shot].label.toLowerCase()}.`;
-  }else if(cur) txt=`Peak hand speed ${cur.vmax.toFixed(1)} m/s. The view faces the net, like the court replay. The coloured line is your hand, the hollow dot where it starts, and you and the racket are shown at contact. The red dashed line is the ball coming in and the yellow one the ball leaving your racket. Tap Replay to watch the racket and the ball move. Tap Set as target to keep this swing as your model, then compare the swings after it.`;
+  }else if(cur) txt=`Peak hand speed ${cur.vmax.toFixed(1)} m/s. The view faces the net, like the court replay. The coloured line is your hand, the hollow dot where it starts, and you are shown in the ready position with a faint racket where you hit the ball. The red dashed line is the ball coming in and the yellow one the ball leaving your racket. Tap Replay to watch the racket and the ball move. Tap Set as target to keep this swing as your model, then compare the swings after it.`;
   else if(tgt) txt='Target saved. Swing to compare.';
   if(inPage){ $('matchTxt').textContent=txt; return; }
   // full screen: speed key and a one-line summary drawn on the canvas
@@ -1596,12 +1708,14 @@ function courtScene(r){
     :sh==='contra'?{from:[C[0]-0.3,C[1]+5,1.6],arc:0.8,T:0.8}                       // the ball that has passed you
     :sh==='half'?{from:[C[0]-0.3,C[1]+4,0.8],arc:0.2,T:0.45}
     :high?{from:[cx-0.3*pl.hs,4,5.5],arc:2,T:0.7}:{from:[cx-0.4*pl.hs,5,1.3],arc:0.8,T:0.7};
-  const ok=sim.outcome==='in'&&!(sh==='serve'&&sim.land[1]>COURT.svc);
+  const ok=sim.outcome==='in'&&!serveFault(sh,sim,spot.target);
   // the ball's route from the opponent to you, from the shot's situation, ending at your contact point
   const Sd=SIT[sh], mx=q=>[q[0]*pl.hs,q[1],q[2]||0], segs=[]; let Tin=0;
   if(Sd.inc){ let a=mx(Sd.inc[0]); for(let i=1;i<Sd.inc.length;i++){ const [q,T]=Sd.inc[i], b=q==='C'?C:mx(q); segs.push({a,b,T,t0:Tin}); Tin+=T; a=b; } }
   const target=spot.target, land=sim.land, tdist=ok&&land?Math.hypot(land[0]-target[0],land[1]-target[1]):null;
-  r._sc={key,shot:r.shot,L,sim,C,hand,top:sw.top,face:sw.face,t:sw.t,pk:sw.pk,i0:sw.i0,i1:sw.i1,tc:sw.t[sw.pk],
+  const spd=r.path?r.path.sp:r.gs, spUnit=r.path?'m/s':'°/s';
+  let spMax=0; for(let i=sw.i0;i<=sw.i1;i++) spMax=Math.max(spMax,spd[i]||0);
+  r._sc={key,shot:r.shot,L,sim,C,hand,spd,spMax:spMax||1,spUnit,top:sw.top,face:sw.face,t:sw.t,pk:sw.pk,i0:sw.i0,i1:sw.i1,tc:sw.t[sw.pk],
     body:{x:Hc[0]+ph.side*pl.hs*0.28*pl.H,y:Hc[1]-0.14*pl.H},pl,inc,inT:inc.T,ok,az,aimed,segs,Tin,target,tdist,others:othersFor(sh,pl)};
   return r._sc;
 }
@@ -1613,8 +1727,20 @@ function missWords(sc){
 function outcomeHTML(sc,r){
   const sim=sc.sim, L=sc.L, f1=n=>n.toFixed(1), nh=netHeight(sim.netX??CONTACT_X);
   let head='Out', ok=false, body;
-  if(sim.outcome==='in'&&r.shot==='serve'&&sim.land[1]>COURT.svc){
+  const fault=serveFault(r.shot,sim,sc.target);
+  if(fault==='long'){
     head='Fault'; body=`It bounces ${f1(sim.land[1])} m past the net, beyond the service line at ${COURT.svc} m, so the serve is long.`;
+  }else if(fault==='kitchen'){
+    head='Fault'; body=`It bounces ${f1(sim.land[1])} m past the net, inside the kitchen (${COURT.nvz} m), so the serve is short.`;
+  }else if(fault==='box'){
+    head='Fault'; body='It lands on the wrong side of the centre line. A serve has to go diagonally into the opposite service court.';
+  }else if(sim.outcome==='out'){
+    body=sim.long>=sim.wide?`It lands ${f1(sim.long)} m past the baseline.`:`It lands ${f1(sim.wide)} m wide of the sideline.`;
+    body+=` It clears the net by ${Math.max(1,Math.round((sim.netZ-BALL_R-nh)*100))} cm.`;
+  }else if(sim.outcome==='in'&&!COURT.walls){
+    ok=true; head='In';
+    body=(sim.land[1]<=COURT.nvz?`It bounces in the kitchen, ${f1(sim.land[1])} m past the net`:`It bounces ${f1(sim.land[1])} m past the net, ${f1(COURT.halfLen-sim.land[1])} m from the baseline`)+'.';
+    body+=` It clears the net by ${Math.max(1,Math.round((sim.netZ-BALL_R-nh)*100))} cm.`;
   }else if(sim.outcome==='in'){
     ok=true; head='In';
     body=(sim.ownGlassZ!=null?`It comes off your own back glass ${f1(sim.ownGlassZ)} m up and carries over the net. `:'')
@@ -1646,7 +1772,7 @@ function outcomeHTML(sc,r){
 let courtCamKey=null;
 function fitCourtCam(k){
   const pl=player(), key=k+'|'+pl.hs; if(key===courtCamKey) return; courtCamKey=key;
-  const sp=shotSpot(k,pl), def={yaw:0.38*(sp.x<0?-1:1),pitch:0.32,dist:12,target:[sp.x*0.4,sp.y*0.45+0.6,0.5]};
+  const sp=shotSpot(k,pl), def={yaw:0.38*(sp.x<0?-1:1),pitch:0.32,dist:COURT.cam,target:[sp.x*0.4,sp.y*0.45+0.6*COURT.cam/12,0.5]};
   courtOrbit.setDef(def); fsCourtOrbit.setDef(def);
 }
 function updateCourtCard(){
@@ -1660,7 +1786,9 @@ function updateCourtCard(){
 function play(){
   const r=curRes(); if(!r||$('courtCard').hidden) return;
   const sc=courtScene(r), tEnd=sc.t[sc.t.length-1];
-  const lead=sc.segs.length?Math.min(sc.Tin,2.2):0.8, from=Math.min(sc.t[sc.i0],sc.tc-lead)-0.15, to=Math.max(tEnd,sc.tc+sc.sim.end)+0.5;
+  const lead=sc.segs.length?Math.min(sc.Tin,2.2):0.8, TK=techKeysFor(r.shot);
+  // start with the player still in the ready position and run on until they have recovered to it
+  const from=Math.min(sc.t[sc.i0],sc.tc-lead,sc.tc-TK.tc-0.3)-0.15, to=Math.max(tEnd,sc.tc+sc.sim.end,sc.tc+TK.end-TK.tc+0.3)+0.5;
   S.anim={t0:null,from,to}; setPlayLabel('Playing…'); kick();
 }
 function redrawCourt(){ if(!S.anim) drawCourt(); }
@@ -1679,18 +1807,50 @@ function courtTau(ts){
 }
 function drawCourt(ts){
   const tau=courtTau(ts); S.ptau=tau;
-  if(FS.open) drawPath3d($('fsPath'),fsPathOrbit,false,tau); else drawPath3d($('view3d'),pathOrbit,true,tau);
+  if(!FS.open) drawPath3d($('view3d'),pathOrbit,true,tau);
   if(FS.open) renderCourt($('fsCourt'),fsCourtOrbit,tau); else renderCourt($('court3d'),courtOrbit,tau);
 }
 function renderCourt(c,orbit,tau){
   if(!shown(c)) return;
   const {ctx,w,h}=fitCanvas(c); if(!ctx) return;
-  const K=cols(), vw=makeView(orbit.cam,w,h), r=curRes(), sc=r?courtScene(r):null;
+  // a tall panel gets a closer camera so the court fills it
+  const tall=h/w, cam=tall>1.05?Object.assign({},orbit.cam,{dist:orbit.cam.dist*clamp(0.95/tall,0.55,1),pitch:Math.min(1.2,orbit.cam.pitch+0.12*(tall-1))}):orbit.cam;
+  const K=cols(), vw=makeView(cam,w,h), r=curRes(), sc=r?courtScene(r):null;
   ctx.clearRect(0,0,w,h);
   drawCourtStatic(ctx,vw,K);
-  if(sc) drawShot(ctx,vw,K,sc,tau);
+  if(sc){ drawShot(ctx,vw,K,sc,tau);
+    // speed key, bottom left
+    const x=10, y=h-26, bw=Math.min(110,w*0.3), g=ctx.createLinearGradient(x,0,x+bw,0);
+    RAMP.forEach((c,i)=>g.addColorStop(i/(RAMP.length-1),`rgb(${c})`));
+    ctx.fillStyle=K.dark?'rgba(10,20,30,.55)':'rgba(255,255,255,.75)'; ctx.fillRect(x-6,y-20,bw+12,40);
+    ctx.fillStyle=g; ctx.fillRect(x,y,bw,7);
+    ctx.font='600 11px Inter, system-ui, sans-serif'; ctx.fillStyle=K.fg; ctx.textBaseline='bottom'; ctx.textAlign='left'; ctx.fillText('Hand speed',x,y-3);
+    ctx.font='11px Inter, system-ui, sans-serif'; ctx.fillStyle=K.muted; ctx.textBaseline='top'; ctx.fillText('0',x,y+9);
+    ctx.textAlign='right'; ctx.fillText(`${sc.spUnit==='m/s'?sc.spMax.toFixed(1):fmt(sc.spMax)} ${sc.spUnit}`,x+bw,y+9);
+  }
+}
+function drawPickleCourt(ctx,vw,K){
+  const L=COURT.halfLen, W=COURT.halfWid, N=COURT.nvz, P=W+0.3;
+  ctx.fillStyle=K.dark?'#1F5136':'#3E8A5B'; ctx.beginPath(); if(polyTo(ctx,vw,[[-W-2.4,-L-3.4,-0.002],[W+2.4,-L-3.4,-0.002],[W+2.4,L+3.4,-0.002],[-W-2.4,L+3.4,-0.002]])) ctx.fill();
+  ctx.fillStyle=K.dark?'#174273':'#2D6BB0'; ctx.beginPath(); if(polyTo(ctx,vw,[[-W,-L,0],[W,-L,0],[W,L,0],[-W,L,0]])) ctx.fill();
+  ctx.fillStyle=K.dark?'#1E5591':'#3C80C8'; ctx.beginPath(); if(polyTo(ctx,vw,[[-W,-N,0.001],[W,-N,0.001],[W,N,0.001],[-W,N,0.001]])) ctx.fill(); // the kitchen
+  ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1.5; ctx.beginPath();
+  pathTo(ctx,vw,[[-W,-L,0],[W,-L,0],[W,L,0],[-W,L,0],[-W,-L,0]]);
+  for(const y of [-N,N]) segTo(ctx,vw,[-W,y,0],[W,y,0]);
+  segTo(ctx,vw,[0,-L,0],[0,-N,0]); segTo(ctx,vw,[0,N,0],[0,L,0]);
+  ctx.stroke();
+  const top=[]; for(let i=0;i<=20;i++){ const x=-P+i*P/10; top.push([x,0,netHeight(x)]); }
+  ctx.fillStyle=K.dark?'rgba(255,255,255,.13)':'rgba(10,20,30,.18)'; ctx.beginPath(); if(polyTo(ctx,vw,[[-P,0,0],...top,[P,0,0]])) ctx.fill();
+  ctx.strokeStyle=K.dark?'rgba(255,255,255,.22)':'rgba(10,20,30,.25)'; ctx.lineWidth=0.75; ctx.beginPath();
+  for(let x=-P+0.4;x<P;x+=0.4) segTo(ctx,vw,[x,0,0],[x,0,netHeight(x)]);
+  ctx.stroke();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.beginPath(); pathTo(ctx,vw,top); ctx.stroke();
+  ctx.strokeStyle=K.dark?'#CFD8E0':'#33414F'; ctx.lineWidth=3; ctx.beginPath();
+  for(const sx of [-1,1]) segTo(ctx,vw,[sx*P,0,0],[sx*P,0,COURT.netPost]);
+  ctx.stroke();
 }
 function drawCourtStatic(ctx,vw,K){
+  if(!COURT.walls) return drawPickleCourt(ctx,vw,K);
   const L=COURT.halfLen, W=COURT.halfWid;
   ctx.fillStyle=K.dark?'#174273':'#2D6BB0'; ctx.beginPath(); if(polyTo(ctx,vw,[[-W,-L,0],[W,-L,0],[W,L,0],[-W,L,0]])) ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1.5; ctx.beginPath();
@@ -1734,13 +1894,17 @@ function techKeysFor(k){
 }
 function bodyAt(sc,tau,hand,top,face){
   const TK=techKeysFor(sc.shot), pl=sc.pl, s=pl.H/1.75;
-  const tt=clamp(TK.tc+(tau===Infinity?0:tau-sc.tc),0,TK.end);
+  const still=tau===Infinity, tt=still?0:clamp(TK.tc+tau-sc.tc,0,TK.end);
   const J0=techPlace(techSkeleton(techPoseAt(TK.keys,tt)),pl);
   if(!sc._jc) sc._jc=techPlace(techSkeleton(techPoseAt(TK.keys,TK.tc)),pl);
   const Hc=sc.hand[sc.pk], J=moveJ(J0,false,[Hc[0]-sc._jc.rW[0],Hc[1]-sc._jc.rW[1]]);
   const reach=(SK.upper+SK.fore)*s-0.002;
-  J.rW=reachTo(J.rS,hand,reach); J.rE=ikJoint(J.rS,J.rW,SK.upper*s,SK.fore*s,V.sub(J.rE,J.rS));
-  J.top=top; J.face=face; J.rk=V.add(J.rW,V.mul(top,RACKET_LEN));
+  // your measured racket during your swing, the guide's racket before and after it, blended in between
+  const t0=sc.t[sc.i0], t1=sc.t[sc.i1], sm=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
+  const w=still?0:Math.min(sm((tau-(t0-0.15))/0.15),1-sm((tau-t1)/0.3));
+  const h=lerp3(J.rW,hand,w), tp=V.norm(lerp3(J.top,top,w)), fc=V.norm(lerp3(J.face,face,w));
+  J.rW=reachTo(J.rS,h,reach); J.rE=ikJoint(J.rS,J.rW,SK.upper*s,SK.fore*s,V.sub(J.rE,J.rS));
+  J.top=tp; J.face=fc; J.rk=V.add(J.rW,V.mul(tp,RACKET_LEN));
   return J;
 }
 function drawShot(ctx,vw,K,sc,tau){
@@ -1797,14 +1961,28 @@ function drawShot(ctx,vw,K,sc,tau){
     ctx.fillStyle='rgba(0,0,0,.28)'; if(dot3(ctx,vw,[ball[0],ball[1],0.003],0.05,2)) ctx.fill();
   }
   // player
+  ctx.globalAlpha=0.35; drawRacket(ctx,vw,K,sc.hand[sc.pk],sc.top[sc.pk],sc.face[sc.pk]); ctx.globalAlpha=1; // racket at the point of impact
   { const prims=[]; pushFigure(prims,ctx,vw,K,bodyAt(sc,tau,hand,top,face),'me'); prims.sort((a,b)=>b.z-a.z).forEach(p=>p.d()); }
   // hand path so far
   const iEnd=still?sc.i1:Math.min(i,sc.i1);
-  if(iEnd>sc.i0){ ctx.strokeStyle=K.dark?'rgba(232,240,247,.55)':'rgba(13,34,54,.5)'; ctx.lineWidth=2; ctx.beginPath(); pathTo(ctx,vw,sc.hand.slice(sc.i0,iEnd+1)); ctx.stroke(); }
+  if(iEnd>sc.i0){ // coloured by hand speed, slow blue to fast orange, as in the speed chart
+    ctx.lineCap='round'; ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=6; ctx.beginPath(); pathTo(ctx,vw,sc.hand.slice(sc.i0,iEnd+1)); ctx.stroke();
+    ctx.lineWidth=3.5;
+    for(let j=sc.i0;j<iEnd;j++){ ctx.strokeStyle=rampCol(((sc.spd[j]||0)+(sc.spd[j+1]||0))/2,sc.spMax); ctx.beginPath(); segTo(ctx,vw,sc.hand[j],sc.hand[j+1]); ctx.stroke(); }
+  }
   if(ball){ ctx.fillStyle=K.ball; ctx.strokeStyle='#1A2100'; ctx.lineWidth=1; if(dot3(ctx,vw,ball,BALL_R*1.8,3.5)){ ctx.fill(); ctx.stroke(); } }
 }
 function drawRacket(ctx,vw,K,hand,top,face){
   let side=V.cross(face,top); if(V.len(side)<1e-3) side=V.cross([0,0,1],top); side=V.norm(side);
+  if(PADDLE){ // pickleball paddle: a solid rounded rectangle about 20 x 26 cm on a short handle
+    const c=V.add(hand,V.mul(top,RACKET_LEN)), base=V.add(hand,V.mul(top,RACKET_LEN-0.13)), ring=[];
+    for(let i=0;i<32;i++){ const a=i/32*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a), e=0.35, u=Math.sign(ca)*Math.pow(Math.abs(ca),e), v=Math.sign(sa)*Math.pow(Math.abs(sa),e);
+      ring.push(V.add(c,V.add(V.mul(top,0.13*u),V.mul(side,0.1*v)))); }
+    ctx.fillStyle=K.dark?'rgba(238,243,248,.5)':'rgba(11,26,42,.55)'; ctx.strokeStyle=K.dark?'#EEF3F8':'#0B1A2A'; ctx.lineWidth=2.5;
+    ctx.beginPath(); if(polyTo(ctx,vw,ring)){ ctx.fill(); ctx.stroke(); }
+    ctx.lineCap='round'; ctx.lineWidth=5; ctx.beginPath(); segTo(ctx,vw,V.add(hand,V.mul(top,-0.05)),base); ctx.stroke();
+    return;
+  }
   const c=V.add(hand,V.mul(top,RACKET_LEN)), neck=V.add(hand,V.mul(top,0.17)), ring=[];
   for(let i=0;i<24;i++){ const a=i/24*Math.PI*2; ring.push(V.add(c,V.add(V.mul(top,0.145*Math.cos(a)),V.mul(side,0.13*Math.sin(a))))); }
   ctx.fillStyle=K.dark?'rgba(238,243,248,.28)':'rgba(11,26,42,.3)'; ctx.strokeStyle=K.dark?'#EEF3F8':'#0B1A2A'; ctx.lineWidth=2.5;
@@ -2125,6 +2303,88 @@ const TECH={
 };
 
 /* Smooth curve through the keyframes (cubic Hermite with Catmull-Rom tangents); feet step from spot to spot. */
+/* Pickleball moves. Most reuse the matching padel move (a drive is swung like a forehand, a dink like a low half volley);
+   the backhand dink is the forehand dink mirrored across the body. Cues are written for a paddle. */
+const mx3=v=>v?[-v[0],v[1],v[2]]:v;
+function mirrorKeys(keys){
+  return keys.map(k=>Object.assign({},k,{pel:mx3(k.pel),hy:-k.hy,sy:-k.sy,bend:-(k.bend||0),lf:[-k.rf[0],k.rf[1]],rf:[-k.lf[0],k.lf[1]],
+    lfz:k.rfz||0,rfz:k.lfz||0,rk:mx3(k.rk),top:mx3(k.top),face:mx3(k.face),lh:mx3(k.lh),el:mx3(k.el),le:mx3(k.le)}));
+}
+Object.assign(TECH,{
+  pk_serve:Object.assign({},TECH.serve,{out:12,cues:{'Set up':'Stand behind the baseline, side-on, ball in your free hand and paddle low.',
+      'Drop the ball':'Drop the ball and let it bounce (a drop serve), or hit it straight out of your hand.',
+      Backswing:'Take the paddle back low. Bend your knees.',
+      Contact:'Swing low to high and hit the ball below your waist, with the paddle head below your wrist. Both feet behind the baseline.',
+      Finish:'Follow through up towards the diagonal service court.',
+      'Move in':'Stay back: the return has to bounce before your team can hit it.'}}),
+  pk_return:Object.assign({},TECH.ret,{out:13,cues:{Ready:'Stand near your baseline, ready for a deep serve.',
+      'Short turn':'A short turn. The ball has to bounce first, so let it come to you.',
+      'Step in':'Step into the ball so your weight moves forward.',
+      Contact:'Meet the ball in front of you with a smooth, compact swing.',
+      Finish:'Finish towards the target, deep in their court.',
+      Recover:'Move straight up to the kitchen line while the ball is in the air.'}}),
+  pk_drive:Object.assign({},TECH.forehand,{out:16,cues:{Ready:'Ready position at the baseline, knees bent, paddle in front.',
+      Turn:'Turn your shoulders early and take the paddle back.',
+      'Step in':'Step into the ball with your front foot.',
+      Contact:'Hit in front of your body at about waist height, paddle face slightly closed for topspin.',
+      'Follow through':'Swing low to high and finish over your opposite shoulder.',
+      Recover:'Recover and be ready to follow your drive forward.'}}),
+  pk_bdrive:Object.assign({},TECH.backhand,{out:15,cues:{Ready:'Ready position at the baseline.',
+      Turn:'Turn your shoulders to the backhand side.',
+      'Step across':'Step across with your front foot.',
+      Contact:'Hit in front of your front foot with a firm wrist.',
+      'Follow through':'Extend towards the target and finish high.',
+      Recover:'Recover and get ready for the next ball.'}}),
+  pk_drop:Object.assign({},TECH.chiquita,{out:8,cues:{Ready:'At the baseline after the return, knees bent.',
+      Turn:'A small turn: this is a touch shot, not a drive.',
+      'Short backswing':'Paddle low and just behind the ball, face slightly open. Bend your knees.',
+      Contact:'Lift the ball gently with your legs and shoulder, not your wrist, so it arcs up and drops.',
+      'Short finish':'Finish short and up towards the target. The ball should peak on your side of the net.',
+      Recover:'Move forward a few steps towards the kitchen line, then split step.'}}),
+  pk_dink:Object.assign({},TECH.half,{in:'front',inB:0.55,inT2:0.3,out:5,cues:{Ready:'At the kitchen line, knees bent, paddle out in front, low.',
+      'Get down':'Bend your knees to get low. Paddle face open, below the ball.',
+      Contact:'Push the ball softly forward and up from your shoulder, with a quiet wrist.',
+      'Short finish':'A short finish towards the target, then stop.',
+      Recover:'Back to ready at the kitchen line, paddle in front.'}}),
+  pk_bdink:{in:'front',inB:0.55,inT2:0.3,out:5,cam:{yaw:-1.0,z:0.7},keys:mirrorKeys(TECH.half.keys),cues:{Ready:'At the kitchen line, knees bent, paddle out in front, low.',
+      'Get down':'Get low with the paddle on your backhand side, face slightly open.',
+      Contact:'Push the ball softly forward and up from your shoulder, wrist firm.',
+      'Short finish':'Short finish towards the target.',
+      Recover:'Back to ready, paddle in front.'}},
+  pk_volley:Object.assign({},TECH.volley,{out:11,cues:{Ready:'At the kitchen line (feet behind it), paddle up in front at chest height.',
+      Prepare:'Tiny shoulder turn. Paddle up, no backswing.',
+      Contact:'Meet the ball out in front with a firm wrist. Do not step into the kitchen.',
+      Punch:'A short punch forward, then stop.',
+      Recover:'Paddle straight back up in front, ready for the next ball.'}}),
+  pk_bvolley:Object.assign({},TECH.bvolley,{out:10,cues:{Ready:'At the kitchen line, paddle up in front.',
+      Prepare:'Turn your shoulders slightly to the backhand side, paddle in front of you.',
+      Contact:'Block the ball out in front with a firm arm. Stay out of the kitchen.',
+      Punch:'Push a short way forward, then stop.',
+      Recover:'Paddle back up in front.'}}),
+  pk_reset:Object.assign({},TECH.drop,{in:'front',inB:0.6,inT2:0.12,out:6,cues:{Ready:'In the middle of the court, split step as they hit.',
+      Prepare:'Get low and open the paddle face. No backswing.',
+      Contact:'Soft hands: let the paddle absorb the pace and block the ball up gently.',
+      Cushion:'Hold the face open towards the kitchen. Do not swing.',
+      Recover:'Move up to the kitchen line once the ball is low over the net.'}}),
+  pk_lob:Object.assign({},TECH.lob,{out:13,cues:{Ready:'At the kitchen line in a dink rally.',
+      Turn:'Disguise it: set up as if you were going to dink.',
+      'Get low':'Get under the ball with the paddle face open.',
+      Contact:'Lift with your legs and finish up. Enough height that they cannot reach it.',
+      'Finish high':'Finish high so the ball lands deep near the baseline.',
+      Recover:'Recover, and be ready in case they get back to it.'}}),
+  pk_smash:Object.assign({},TECH.smash,{out:20,cues:{Ready:'At the kitchen line, ready for a pop-up.',
+      'Turn sideways':'Turn sideways and point your free hand at the ball.',
+      'Trophy position':'Paddle up behind your head, elbow high.',
+      'Racket drop':'Paddle drops behind your back as you start the swing.',
+      Contact:'Reach up and hit the ball in front of you, snapping down.',
+      'Finish across':'Finish across your body, down towards the target.',
+      Recover:'Back to ready at the kitchen line.'}}),
+  pk_speed:Object.assign({},TECH.volley,{in:'front',inB:0.7,inT2:0.25,out:14,cues:{Ready:'In a dink rally at the kitchen line.',
+      Prepare:'Wait for a ball that sits up around net height. Keep the paddle in front.',
+      Contact:'Accelerate suddenly with a compact swing, brushing up for topspin.',
+      Punch:'Short follow through, then get the paddle straight back up.',
+      Recover:'Ready for the counter: speed-ups usually come straight back.'}})
+});
 function techPoseAt(keys,t){
   const n=keys.length; let i=0;
   while(i<n-2&&keys[i+1].t<=t) i++;
@@ -2324,6 +2584,62 @@ const SIT={
     when:'A last resort: the ball has passed you and you cannot let it come off the glass or reach it any other way, so you hit it into your own back glass and it rebounds over the net.',
     aim:'Up into your own back glass, hard and high enough that it carries over the net, ideally as a lob over the net players.'}
 };
+/* Pickleball situations, on a 6.1 x 13.41 m court: the kitchen line is 2.13 m from the net and players
+   stand at the kitchen line (y ±2.4) or just behind the baseline (y ±7). Doubles, a right-hander on the right. */
+Object.assign(SIT,{
+  pk_serve:{me:[1.5,-7],partner:[-1.5,-7],opp:[[-1.5,7],[1.5,2.4]],hit:null,
+    out:[[[-1.5,5.6,0],1.35],[[-1.6,7.5,0.5],0.35]],
+    when:'Every point starts with an underhand serve from behind your baseline, diagonally into the opposite service court. You can drop the ball and hit it after the bounce, or hit it straight out of your hand below your waist.',
+    aim:'Deep in the diagonal service court so the returner stays back. Clear the kitchen comfortably: a serve that lands in the kitchen, or on its line, is a fault.'},
+  pk_return:{me:[1.5,-7],partner:[-1.5,-2.4],opp:[[-1.5,7],[1.5,7]],hit:0,
+    inc:[[-1.5,7,0.6],[[1.4,-5.6,0],1.3],['C',0.5]], out:[[[-0.4,5.8,0],1.3],[[-0.4,7.5,0.5],0.35]],
+    when:'You receive the serve. It must bounce before you hit it, so stand near your baseline. Then move up to the kitchen line.',
+    aim:'Deep and with some height, so you have time to get to the kitchen line. Deep to the server or down the middle.'},
+  pk_drive:{me:[1.5,-7],partner:[-1.5,-7],opp:[[1.5,2.4],[-1.5,2.4]],hit:1,
+    inc:[[-1.4,2.4,0.9],[[1.4,-5.2,0],0.9],['C',0.45]], out:[[[0.2,5,0],0.8],[[0.2,7.2,0.4],0.3]],
+    when:'A ball that bounces at a good height at the back of your court, for example as your third shot when the opponents are slow to reach the kitchen line or have left a gap.',
+    aim:'Low and hard at the opponents’ feet or down the middle, then follow it in. A drive that sits up is easy to volley.'},
+  pk_bdrive:{me:[-1.5,-7],partner:[1.5,-7],opp:[[1.5,2.4],[-1.5,2.4]],hit:0,
+    inc:[[1.4,2.4,0.9],[[-1.4,-5.2,0],0.9],['C',0.45]], out:[[[-0.2,5,0],0.8],[[-0.2,7.2,0.4],0.3]],
+    when:'The same as a forehand drive, on your backhand side: a ball you can attack from the back of the court.',
+    aim:'Low through the middle or at the opponents’ feet.'},
+  pk_drop:{me:[1.5,-7],partner:[-1.5,-7],opp:[[1.5,2.4],[-1.5,2.4]],hit:1,
+    inc:[[-1.5,6.8,0.6],[[1.4,-5.6,0],1.3],['C',0.5]], out:[[[0.5,1.2,0],1.25],[[0.5,2.2,0.3],0.35]],
+    when:'The classic third shot. Your team served, so you start at the baseline and the opponents are already at the kitchen line. A soft drop lets you move forward safely.',
+    aim:'An arc that peaks on your side of the net and drops into the opponents’ kitchen, so they have to hit up. Then move up.'},
+  pk_dink:{me:[1.5,-2.4],partner:[-1.5,-2.4],opp:[[1.5,2.4],[-1.5,2.4]],hit:1,
+    inc:[[-1.3,2.3,0.45],[[1.2,-1.4,0],0.9],['C',0.42]], out:[[[-1.2,1.3,0],0.9],[[-1.2,2.1,0.25],0.35]],
+    when:'Both teams are at the kitchen line and the ball comes to you low, below the top of the net. Instead of hitting up and attacking, you keep it soft until someone gets a ball high enough to attack.',
+    aim:'Softly into the opponents’ kitchen, low over the net, often cross-court where the net is lowest. Unattackable is the goal.'},
+  pk_bdink:{me:[-1.5,-2.4],partner:[1.5,-2.4],opp:[[1.5,2.4],[-1.5,2.4]],hit:0,
+    inc:[[1.3,2.3,0.45],[[-1.2,-1.4,0],0.9],['C',0.42]], out:[[[1.2,1.3,0],0.9],[[1.2,2.1,0.25],0.35]],
+    when:'A dink rally at the kitchen line, with the ball coming low to your backhand side.',
+    aim:'Soft into the kitchen, cross-court or at the opponent’s backhand.'},
+  pk_volley:{me:[1.5,-2.4],partner:[-1.5,-2.4],opp:[[1.5,2.4],[-1.5,7]],hit:1,
+    inc:[[-1.4,6.9,0.8],['C',0.75]], out:[[[0.6,5.6,0],0.8],[[0.6,7.4,0.4],0.3]],
+    when:'You are at the kitchen line and the ball reaches you before it bounces. Keep both feet out of the kitchen (and off its line) when you volley.',
+    aim:'Block it back deep to the player at the back, or angle it away. Against a hard drive, just get the paddle on it and keep it low.'},
+  pk_bvolley:{me:[-1.5,-2.4],partner:[1.5,-2.4],opp:[[1.5,7],[-1.5,2.4]],hit:0,
+    inc:[[1.4,6.9,0.8],['C',0.75]], out:[[[-0.6,5.6,0],0.8],[[-0.6,7.4,0.4],0.3]],
+    when:'At the kitchen line, a ball reaches your backhand side before it bounces.',
+    aim:'Deep to the player at the back, or at the feet of the player at the net.'},
+  pk_reset:{me:[1.3,-4.6],partner:[-1.5,-4.4],opp:[[1.5,2.4],[-1.5,2.4]],hit:1,
+    inc:[[-1.4,2.4,1.2],[[1.2,-4.1,0],0.5],['C',0.12]], out:[[[-0.4,1.2,0],1.0],[[-0.4,2.1,0.25],0.35]],
+    when:'You are caught in the middle of the court (the transition zone) and the opponents hit hard at your feet. Soak up the pace instead of hitting back hard.',
+    aim:'Softly into the kitchen to calm the point down, then keep moving up to the kitchen line.'},
+  pk_lob:{me:[1.5,-2.4],partner:[-1.5,-2.4],opp:[[1.5,2.4],[-1.5,2.4]],hit:1,
+    inc:[[-1.3,2.3,0.45],[[1.2,-1.3,0],0.9],['C',0.42]], out:[[[-1,6,0],1.65],[[-1,7.6,0.5],0.35]],
+    when:'Usually from the kitchen line during a dink rally, when the opponents are leaning forward or crowding the net. A surprise lob over their heads.',
+    aim:'High enough that they cannot reach it, landing deep near the baseline. A short lob is an easy smash for them.'},
+  pk_smash:{me:[1.5,-2.6],partner:[-1.5,-2.4],opp:[[1.5,2.4],[-1.5,2.4]],hit:1,
+    inc:[[-1.3,2.4,0.5],['C',1.7]], out:[[[0.2,3.6,0],0.35],[[0.2,6.5,1.2],0.4]],
+    when:'The opponents lob or pop the ball up and it comes to you high, above your head. Turn sideways, track the ball with your free hand and hit down.',
+    aim:'Hard and down, at an opponent’s feet or into the gap between them. Do not smash a ball you have to run back for.'},
+  pk_speed:{me:[1.5,-2.4],partner:[-1.5,-2.4],opp:[[1.5,2.4],[-1.5,2.4]],hit:1,
+    inc:[[-1.3,2.3,0.45],[[1.1,-1.1,0],0.95],['C',0.35]], out:[[[-0.9,4.9,0],0.62],[[-0.9,7,0.3],0.25]],
+    when:'During a dink rally the ball comes up a little high, around the height of the net or above, and you can attack it.',
+    aim:'Fast and flat at an opponent’s shoulder or hip on their paddle side, where it is hardest to block.'}
+});
 function moveJ(J,rot,off){
   const o={s:J.s};
   for(const k in J){ const v=J[k]; if(!Array.isArray(v)) continue; const r=rot?[-v[0],-v[1],v[2]]:v;
@@ -2363,7 +2679,7 @@ const TS={t:0, playing:!matchMedia('(prefers-reduced-motion: reduce)').matches, 
 const techOrbit=makeOrbit($('tech3d'),{yaw:0.75,pitch:0.2,dist:4.4,target:[0,0.25,0.95],min:1.5,max:40,f:1.15},()=>drawTech());
 function techCam(){
   const T=TECH[S.shot], pl=player(), s=pl.H/1.75;
-  if(TS.view==='court') techOrbit.setDef({yaw:0.22*pl.hs,pitch:0.6,dist:15.5,target:[0,-1.1,0]});
+  if(TS.view==='court') techOrbit.setDef({yaw:0.22*pl.hs,pitch:0.6,dist:COURT.cam*1.29,target:[0,-1.1*COURT.cam/12,0]});
   else techOrbit.setDef({yaw:T.cam.yaw*pl.hs,pitch:0.16,dist:3.7*s,target:[0,0.25*s,T.cam.z*s]});
 }
 const techOffset=()=>TS.view==='court'?sitData().offset:0;
@@ -2503,7 +2819,7 @@ function drawFS(){
   $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.medalX&&r.medalX.newBest?' · new best: '+TIER[r.medal.m].toLowerCase()+' medal':''}${r.result?' · '+r.result:''}`
     :S.running?`Waiting for your first ${SHOTS[S.shot].label.toLowerCase()}…`:'No swings yet. Press Start, or tap Demo swing.';
   $('fsPrev').disabled=S.cur<=0; $('fsNext').disabled=S.cur>=S.hist.length-1;
-  drawTrace($('fsTrace'),true); drawPath3d($('fsPath'),fsPathOrbit,false);
+  drawTrace($('fsTrace'),true);
   if(!S.anim) renderCourt($('fsCourt'),fsCourtOrbit,Infinity);
 }
 function openFS(){
@@ -2553,9 +2869,28 @@ async function wake(on){
 }
 
 /* ---------- wiring ---------- */
-const SHOT_GROUPS=[['Serve and return',['serve','ret']],['From the back',['forehand','backhand','lob','chiquita']],
-  ['Off the glass',['fwall','bwall','dwall','bajada','contra']],['At the net',['volley','bvolley','half','drop']],
-  ['Overheads',['bandeja','vibora','smash','rulo','gancho','x3','x4']]];
+const GROUPS_BY={
+  padel:[['Serve and return',['serve','ret']],['From the back',['forehand','backhand','lob','chiquita']],
+    ['Off the glass',['fwall','bwall','dwall','bajada','contra']],['At the net',['volley','bvolley','half','drop']],
+    ['Overheads',['bandeja','vibora','smash','rulo','gancho','x3','x4']]],
+  pickle:[['Serve and return',['pk_serve','pk_return']],['From the baseline',['pk_drive','pk_bdrive','pk_drop']],
+    ['At the kitchen line',['pk_dink','pk_bdink','pk_volley','pk_bvolley','pk_speed','pk_lob']],['Mid-court and overhead',['pk_reset','pk_smash']]]};
+let SHOT_GROUPS=GROUPS_BY.padel;
+/* Switching sport: each sport keeps its own swings, chosen shot and medals; court, ball and racket change with it. */
+function setSport(sp,quiet){
+  if(!GROUPS_BY[sp]) return;
+  if(S.running&&!quiet&&sp!==SPORT) stopSession();
+  S.bySport[SPORT]={hist:S.hist,cur:S.cur,shot:S.shot};
+  setSportConsts(sp); S.sport=sp; SHOT_GROUPS=GROUPS_BY[sp];
+  const B=S.bySport[sp]; S.hist=B.hist; S.cur=B.cur; S.shot=SHOTS[B.shot]&&sportOf(B.shot)===sp?B.shot:SHOT_GROUPS[0][1][0];
+  S.anim=null; setPlayLabel('Replay'); courtCamKey=null; techCache=null; sitCache=null;
+  for(const b of $('sportSw').children) b.setAttribute('aria-pressed',String(b.dataset.sport===sp));
+  const name=sp==='pickle'?'Pickleball':'Padel'; document.title=`${name} swing lab`;
+  $('courtFacts').textContent=sp==='pickle'?'The net is 86 cm high in the middle, the court is 6.1 m by 13.4 m and the kitchen reaches 2.13 m from the net. There are no walls: a ball that lands past the lines is out.':'The net is 88 cm high in the middle and the court is 10 m by 20 m.';
+  buildShots(); if(!quiet) pickShot(S.shot);
+  renderResult(); renderHist(); refreshPathViews(); updateCourtCard(); renderMedals();
+  savePrefs();
+}
 function buildShots(){
   $('shots').innerHTML=SHOT_GROUPS.map(([name,keys])=>`<div class="shotgrp"><span class="glab">${name}</span><div class="chips">${
     keys.map(k=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${k===S.shot}">${SHOTS[k].label}</button>`).join('')}</div></div>`).join('');
@@ -2563,8 +2898,9 @@ function buildShots(){
 function pickShot(k){
   S.shot=k;
   for(const x of $('shots').querySelectorAll('button[data-k]')) x.setAttribute('aria-pressed',String(x.dataset.k===S.shot));
-  $('shotName').textContent=SHOTS[S.shot].label;
+  $('shotName').textContent=$('fsShotName').textContent=SHOTS[S.shot].label;
   placeTick(); savePrefs(); loadTech();
+  if(FS.open) drawFS();
   if(!curRes()) updateCourtCard();
   if(!S.cap) setState(`${SHOTS[S.shot].label} selected. ${S.running?'Swing when you like.':'Press Start or tap Demo.'}`);
 }
@@ -2572,6 +2908,8 @@ const shotDlg=$('shotDlg');
 function openShots(){ try{ shotDlg.showModal(); }catch(e){ shotDlg.setAttribute('open',''); } const b=$('shots').querySelector('[aria-pressed="true"]'); if(b) b.focus(); }
 function closeShots(){ try{ shotDlg.close(); }catch(e){ shotDlg.removeAttribute('open'); } }
 $('shotBtn').addEventListener('click',openShots);
+$('fsShot').addEventListener('click',openShots);
+$('sportSw').addEventListener('click',e=>{ const b=e.target.closest('button[data-sport]'); if(b&&b.dataset.sport!==SPORT) setSport(b.dataset.sport); });
 $('shotClose').addEventListener('click',closeShots);
 shotDlg.addEventListener('click',e=>{ if(e.target===shotDlg) closeShots(); }); // tap outside to close
 $('shots').addEventListener('click',e=>{
@@ -2616,13 +2954,14 @@ $('setTarget').addEventListener('click',()=>{
 });
 $('clearTarget').addEventListener('click',()=>{ S.target=null; savePrefs(); drawPath3d(); });
 $('playBtn').addEventListener('click',play);
-$('spd').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-s]'); if(!b) return;
-  const old=S.speed; S.speed=+b.dataset.s;
-  for(const x of $('spd').children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
+function setReplaySpeed(v){
+  const old=S.speed; S.speed=v;
+  for(const g of ['spd','fsSpd']) for(const x of $(g).children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
   if(S.anim&&S.anim.t0!=null){ const now=performance.now(), tau=S.anim.from+(now-S.anim.t0)/1000*old; S.anim.from=tau; S.anim.t0=now; }
   savePrefs();
-});
+}
+for(const g of ['spd','fsSpd']) $(g).addEventListener('click',e=>{ const b=e.target.closest('button[data-s]'); if(b) setReplaySpeed(+b.dataset.s); });
+$('fsStart').addEventListener('click',()=>{ primeSpeech(); S.running?stopSession():startSession(); });
 function onCourtInput(){
   const r=curRes(), k=r?r.shot:S.shot;
   S.pos[k]={d:+$('cDist').value,h:+$('cH').value}; S.power=+$('cP').value/100;
@@ -2631,7 +2970,7 @@ function onCourtInput(){
 }
 for(const id of ['cDist','cH','cP']) $(id).addEventListener('input',onCourtInput);
 $('resetBtn').addEventListener('click',()=>{
-  S.hist=[]; S.cur=-1; S.anim=null; setPlayLabel('Replay');
+  S.hist=[]; S.cur=-1; S.anim=null; setPlayLabel('Replay'); S.bySport[SPORT]={hist:S.hist,cur:-1,shot:S.shot};
   renderResult(); renderHist(); refreshPathViews(); renderMedals();
   setState(S.running?'Cleared. Swing when you like.':'Press Start, pick a shot, then swing.');
 });
@@ -2646,9 +2985,9 @@ try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.running) wake(true); });
 
 loadPrefs(); applyPos();
-buildShots(); placeTick(); $('shotName').textContent=SHOTS[S.shot].label;
+S.bySport.padel.shot=S.shot; buildShots(); placeTick(); $('shotName').textContent=$('fsShotName').textContent=SHOTS[S.shot].label;
 $('sens').value=S.sens; $('sensVal').textContent=`${S.sens.toFixed(1)}×`;
-for(const x of $('spd').children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
+for(const g of ['spd','fsSpd']) for(const x of $(g).children) x.setAttribute('aria-pressed',String(+x.dataset.s===S.speed));
 function playerSummary(){
   const c=S.pos, f=x=>x.toFixed(1);
   $('playerTxt').textContent=`Contact heights are set from your height (forehand ${f(c.forehand.h)} m, volley ${f(c.volley.h)} m, smash ${f(c.smash.h)} m). Height and hand also size and mirror the 3D player and the demo swings.`;
@@ -2699,6 +3038,7 @@ $('techView').addEventListener('click',e=>{
 try{ new IntersectionObserver(es=>{ for(const en of es){ TS.visible=en.isIntersecting; TS.last=null; if(TS.visible&&TS.playing) kick(); } }).observe($('techCard')); }catch(e){}
 loadTech();
 renderHist(); refreshPathViews();
+if(S._sport==='pickle') setSport('pickle');
 renderMedals();
 showTab(S.tab||'practice');
 </script>
