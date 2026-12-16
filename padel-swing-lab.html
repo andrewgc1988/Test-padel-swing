@@ -317,7 +317,6 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
     <button role="tab" type="button" id="tab-learn" aria-controls="panel-learn" aria-selected="false" data-tab="learn">Learn</button>
     <button role="tab" type="button" id="tab-medals" aria-controls="panel-medals" aria-selected="false" data-tab="medals">Medals</button>
     <button role="tab" type="button" id="tab-history" aria-controls="panel-history" aria-selected="false" data-tab="history">History</button>
-    <button role="tab" type="button" id="tab-settings" aria-controls="panel-settings" aria-selected="false" data-tab="settings">Settings</button>
   </nav>
 </header>
 
@@ -375,6 +374,35 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
 
   <!-- LEARN: when to play the shot and the move to make -->
   <section id="panel-learn" class="panel" role="tabpanel" aria-labelledby="tab-learn" hidden>
+    <section class="card" aria-labelledby="playerHd">
+      <h2 id="playerHd">Player</h2>
+      <div class="seg" id="hand" role="group" aria-label="Playing hand">
+        <button class="chip" type="button" data-h="right" aria-pressed="true">Right-handed</button>
+        <button class="chip" type="button" data-h="left" aria-pressed="false">Left-handed</button>
+      </div>
+      <div class="field"><label for="heightIn" class="small">Your height</label>
+        <div class="unit"><input id="heightIn" type="number" inputmode="numeric" min="120" max="220" step="1" value="175"><span>cm</span></div>
+      </div>
+      <p id="playerTxt" class="small"></p>
+      <div class="field"><span class="small">Phone is</span>
+        <div class="seg" id="device" role="group" aria-label="Where the phone is">
+          <button class="chip" type="button" data-dev="hand" aria-pressed="true">In my hand</button>
+          <button class="chip" type="button" data-dev="trainer" aria-pressed="false">In the trainer handle</button>
+        </div>
+        <p id="deviceTxt" class="small"></p>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="detHd">
+      <h2 id="detHd">Swing detection and sound</h2>
+      <div class="field"><label for="sens" class="small">Sensitivity: <b id="sensVal">1.0×</b></label>
+        <input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1"></div>
+      <label class="check" for="speak"><input id="speak" type="checkbox" checked> Read feedback aloud</label>
+    </section>
+    <section class="card" aria-labelledby="holdHd">
+      <h2 id="holdHd">How to hold the phone</h2>
+      <p class="small">Grip the phone like a racket handle, with the screen facing the way the racket face would. Use a case and a firm grip or a wrist strap, and swing in open space without a ball.</p>
+      <p class="small">Scores compare each swing with typical ranges for the shot. They are starting estimates for a phone in hand, so use the trend across your swings more than any single number.</p>
+    </section>
     <section class="card" id="techCard">
       <div class="hd"><h2 id="techTitle">How to hit it</h2><button id="techPlay" type="button">Pause</button></div>
       <div class="seg" id="techView" role="group" aria-label="View">
@@ -434,31 +462,6 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
     </section>
   </section>
 
-  <!-- SETTINGS: player, detection, help -->
-  <section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
-    <section class="card" aria-labelledby="playerHd">
-      <h2 id="playerHd">Player</h2>
-      <div class="seg" id="hand" role="group" aria-label="Playing hand">
-        <button class="chip" type="button" data-h="right" aria-pressed="true">Right-handed</button>
-        <button class="chip" type="button" data-h="left" aria-pressed="false">Left-handed</button>
-      </div>
-      <div class="field"><label for="heightIn" class="small">Your height</label>
-        <div class="unit"><input id="heightIn" type="number" inputmode="numeric" min="120" max="220" step="1" value="175"><span>cm</span></div>
-      </div>
-      <p id="playerTxt" class="small"></p>
-    </section>
-    <section class="card" aria-labelledby="detHd">
-      <h2 id="detHd">Swing detection and sound</h2>
-      <div class="field"><label for="sens" class="small">Sensitivity: <b id="sensVal">1.0×</b></label>
-        <input id="sens" type="range" min="0.6" max="1.6" step="0.1" value="1"></div>
-      <label class="check" for="speak"><input id="speak" type="checkbox" checked> Read feedback aloud</label>
-    </section>
-    <section class="card" aria-labelledby="holdHd">
-      <h2 id="holdHd">How to hold the phone</h2>
-      <p class="small">Grip the phone like a racket handle, with the screen facing the way the racket face would. Use a case and a firm grip or a wrist strap, and swing in open space without a ball.</p>
-      <p class="small">Scores compare each swing with typical ranges for the shot. They are starting estimates for a phone in hand, so use the trend across your swings more than any single number.</p>
-    </section>
-  </section>
 </main>
 
 <dialog id="shotDlg" aria-labelledby="shotDlgTitle">
@@ -616,7 +619,7 @@ function analyze(samples, shotKey, minPeak){
   if(!tips.length) tips.push(['Clean swing. Repeat it.','Clean swing']);
   const verdict=score>=85?'Excellent':score>=70?'Good':score>=50?'Getting there':'Needs work';
   const path=buildPath(samples);
-  return {shot:shotKey,peak,peakAcc,dur,peakFrac,bumps,sc,score,tips,verdict,ts,gs,si,ei,pi,axes,tilt,series,path};
+  return {shot:shotKey,peak,peakAcc,dur,peakFrac,bumps,sc,score,tips,verdict,ts,gs,si,ei,pi,axes,tilt,series,path,samples,dev:PHONE_OFF};
 }
 /* 3D path: rotate sensor acceleration into a world frame, integrate twice, remove drift. */
 function rotM(a,b,g){
@@ -625,6 +628,10 @@ function rotM(a,b,g){
           [sa*cg+ca*sb*sg,  ca*cb, sa*sg-ca*sb*cg],
           [-cb*sg,          sb,    cb*cg]];
 }
+/* Where the phone sits: 0 when it is held in the hand, or the distance from the hand to the phone's centre
+   when it is mounted in the 3D-printed trainer (phone centre 281 mm from the butt, hand centre about 50 mm). */
+var PHONE_OFF=0;
+const TRAINER_OFF=0.23;
 function buildPath(samples){
   const n=samples.length; if(n<10) return null;
   const aw=[];
@@ -663,7 +670,18 @@ function buildPath(samples){
     top.push([R[0][1],R[1][1],R[2][1]]);
     face.push([R[0][2],R[1][2],R[2][2]]);
   }
-  return {pts,sp,vmax,pk,ci,vel:vc,top,face,t};
+  // Phone in the trainer: the sensors move with the phone, further up the racket than the hand.
+  // Move every point back down the racket to the hand, and take the phone's turning out of the speed.
+  let P_=pts, V_=vc;
+  if(PHONE_OFF>0){
+    const d=PHONE_OFF, tp=i=>top[i]||[0,0,0];
+    const hp=pts.map((q,i)=>top[i]?V.sub(q,V.mul(top[i],d)):q.slice());
+    const hc=hp[ci].slice(); P_=hp.map(q=>V.sub(q,hc));
+    V_=vc.map((q,i)=>{ const a=Math.max(0,i-1), b=Math.min(n-1,i+1); if(!top[a]||!top[b]||b===a) return q;
+      return V.sub(q,V.mul(V.sub(tp(b),tp(a)),d/Math.max(1e-3,t[b]-t[a]))); });
+  }
+  const sp2=V_.map(q=>Math.hypot(q[0],q[1],q[2])); let pk2=0; for(let i=1;i<n;i++) if(sp2[i]>sp2[pk2]) pk2=i;
+  return {pts:P_,sp:sp2,vmax:sp2[pk2],pk:pk2,ci,vel:V_,top,face,t};
 }
 /* Pickleball shots: speeds are the phone's rotation in °/s, as for padel. */
 Object.assign(SHOTS,{
@@ -950,6 +968,7 @@ function makeDemo(shotKey,now,pl,aimDeg,opts){
     tops.push(top); faces.push(fc);
   }
   if(aimDeg){ const a=-aimDeg*Math.PI/180; for(let i=0;i<N;i++){ pos[i]=V.yaw(pos[i],a); tops[i]=V.yaw(tops[i],a); faces[i]=V.yaw(faces[i],a); } } // turn the whole swing to aim
+  if(PHONE_OFF>0) for(let i=0;i<N;i++) pos[i]=V.add(pos[i],V.mul(tops[i],PHONE_OFF)); // sensors in the trainer, up the racket from the hand
   const t0=now==null?0:now, out=[], deg=180/Math.PI;
   for(let i=0;i<N;i++){
     const aw=(i>0&&i<N-1)?V.mul(V.add(V.sub(pos[i+1],V.mul(pos[i],2)),pos[i-1]),1/(dt*dt)):[0,0,0];
@@ -1008,7 +1027,7 @@ const S={
   buf:[], cap:null, cool:0, live:0, shown:0,
   ori:{a:null,b:null,g:null}, sign:1, signEst:1, grav:null,
   speed:0.5, power:1, pos:{}, anim:null, wake:null,
-  sport:'padel', bySport:{padel:{hist:[],cur:-1,shot:'forehand'},pickle:{hist:[],cur:-1,shot:'pk_dink'}}
+  device:'hand', sport:'padel', bySport:{padel:{hist:[],cur:-1,shot:'forehand'},pickle:{hist:[],cur:-1,shot:'pk_dink'}}
 };
 S.hand='right'; S.height=175;
 { const hd=contactHeights(1.75); for(const k in SHOT_PHYS) S.pos[k]={d:SHOT_PHYS[k].d,h:hd[k]}; }
@@ -1028,13 +1047,14 @@ function loadPrefs(){
     if(p.shots) for(const k of ['padel','pickle']) if(SHOTS[p.shots[k]]&&sportOf(p.shots[k])===k) S.bySport[k].shot=p.shots[k];
     if(SHOTS[p.shot]&&sportOf(p.shot)==='padel') S.shot=p.shot;
     if(p.sport==='pickle') S._sport='pickle';
+    if(p.device==='trainer') S.device='trainer';
     if(p.sens) S.sens=clamp(+p.sens,0.6,1.6);
     if(typeof p.speak==='boolean') $('speak').checked=p.speak;
     if([0.25,0.5,1].includes(p.speed)) S.speed=p.speed;
     if(p.power) S.power=clamp(+p.power,0.6,1.4);
     if(p.hand==='left'||p.hand==='right') S.hand=p.hand;
     if(p.techView==='court'||p.techView==='move') TS.view=p.techView;
-    if(['practice','learn','medals','history','settings'].includes(p.tab)) S.tab=p.tab;
+    if(p.tab==='settings') S.tab='learn'; else if(['practice','learn','medals','history'].includes(p.tab)) S.tab=p.tab;
     if(p.medalScope==='all'||p.medalScope==='session') S.medalScope=p.medalScope;
     if(p.height) S.height=clamp(Math.round(+p.height),120,220);
     S._prefPos=p;
@@ -1043,7 +1063,7 @@ function loadPrefs(){
   }catch(e){}
 }
 function savePrefs(){
-  try{ localStorage.setItem(PREF_KEY,JSON.stringify({sport:SPORT,shots:{padel:SPORT==='padel'?S.shot:S.bySport.padel.shot,pickle:SPORT==='pickle'?S.shot:S.bySport.pickle.shot},shot:S.shot,techView:TS.view,tab:S.tab,medalScope:S.medalScope,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,posVer:2,tw:+$('tw').value,target:S.target})); }catch(e){}
+  try{ localStorage.setItem(PREF_KEY,JSON.stringify({device:S.device,sport:SPORT,shots:{padel:SPORT==='padel'?S.shot:S.bySport.padel.shot,pickle:SPORT==='pickle'?S.shot:S.bySport.pickle.shot},shot:S.shot,techView:TS.view,tab:S.tab,medalScope:S.medalScope,hand:S.hand,height:S.height,sens:S.sens,speak:$('speak').checked,speed:S.speed,power:S.power,pos:S.pos,posVer:2,tw:+$('tw').value,target:S.target})); }catch(e){}
 }
 
 /* ---------- colours and canvas ---------- */
@@ -2882,7 +2902,7 @@ function setSport(sp,quiet){
   if(S.running&&!quiet&&sp!==SPORT) stopSession();
   S.bySport[SPORT]={hist:S.hist,cur:S.cur,shot:S.shot};
   setSportConsts(sp); S.sport=sp; SHOT_GROUPS=GROUPS_BY[sp];
-  const B=S.bySport[sp]; S.hist=B.hist; S.cur=B.cur; S.shot=SHOTS[B.shot]&&sportOf(B.shot)===sp?B.shot:SHOT_GROUPS[0][1][0];
+  const B=S.bySport[sp]; S.hist=B.hist; S.cur=B.cur; refreshSwings(S.hist); S.shot=SHOTS[B.shot]&&sportOf(B.shot)===sp?B.shot:SHOT_GROUPS[0][1][0];
   S.anim=null; setPlayLabel('Replay'); courtCamKey=null; techCache=null; sitCache=null;
   for(const b of $('sportSw').children) b.setAttribute('aria-pressed',String(b.dataset.sport===sp));
   const name=sp==='pickle'?'Pickleball':'Padel'; document.title=`${name} swing lab`;
@@ -2909,6 +2929,24 @@ function openShots(){ try{ shotDlg.showModal(); }catch(e){ shotDlg.setAttribute(
 function closeShots(){ try{ shotDlg.close(); }catch(e){ shotDlg.removeAttribute('open'); } }
 $('shotBtn').addEventListener('click',openShots);
 $('fsShot').addEventListener('click',openShots);
+/* Phone in the hand or in the 3D-printed trainer handle: recalculate every swing's path, replay and result. */
+function refreshSwings(list){
+  for(const r of list){ if(!r||!r.samples||r.dev===PHONE_OFF) continue;
+    r.path=buildPath(r.samples); r.dev=PHONE_OFF; delete r._sc; delete r._al; delete r._pb;
+    try{ r.result=outcomeWords(r); }catch(e){} }
+}
+function setDevice(dev,quiet){
+  S.device=dev==='trainer'?'trainer':'hand'; PHONE_OFF=S.device==='trainer'?TRAINER_OFF:0;
+  for(const b of $('device').children) b.setAttribute('aria-pressed',String(b.dataset.dev===S.device));
+  $('deviceTxt').textContent=S.device==='trainer'
+    ?`The phone sits about ${Math.round(TRAINER_OFF*100)} cm up the racket from your hand. Swing paths, ball predictions and replays are worked out for your hand, and demo swings act as if the phone is in the trainer.`
+    :'The phone is held like a racket handle in your hand.';
+  if(quiet) return;
+  refreshSwings(S.hist); courtCamKey=null;
+  fitPathCam(); fitPathCam(fsPathOrbit); renderResult(); renderHist(); refreshPathViews(); updateCourtCard(); if(FS.open) drawFS();
+  savePrefs();
+}
+$('device').addEventListener('click',e=>{ const b=e.target.closest('button[data-dev]'); if(b&&b.dataset.dev!==S.device) setDevice(b.dataset.dev); });
 $('sportSw').addEventListener('click',e=>{ const b=e.target.closest('button[data-sport]'); if(b&&b.dataset.sport!==SPORT) setSport(b.dataset.sport); });
 $('shotClose').addEventListener('click',closeShots);
 shotDlg.addEventListener('click',e=>{ if(e.target===shotDlg) closeShots(); }); // tap outside to close
@@ -3038,6 +3076,7 @@ $('techView').addEventListener('click',e=>{
 try{ new IntersectionObserver(es=>{ for(const en of es){ TS.visible=en.isIntersecting; TS.last=null; if(TS.visible&&TS.playing) kick(); } }).observe($('techCard')); }catch(e){}
 loadTech();
 renderHist(); refreshPathViews();
+setDevice(S.device,true);
 if(S._sport==='pickle') setSport('pickle');
 renderMedals();
 showTab(S.tab||'practice');
