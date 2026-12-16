@@ -121,6 +121,8 @@ input[type=range]{width:100%;accent-color:var(--court)}
 .ramplab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
 #matchTxt{margin:12px 0 8px}
 button:disabled{opacity:.45;cursor:default}
+/* net direction: red until it is set, and red again once the sensors may have drifted (fixed red so white text stays readable in dark mode) */
+button.needaim{background:#C4423A;border-color:#C4423A;color:#fff;font-weight:600}
 .ok{color:var(--good)} .no{color:var(--bad)}
 .when{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .when p{margin:0;padding:10px 12px;border-radius:10px;background:var(--bg)}
@@ -198,7 +200,7 @@ button.icon svg{width:20px;height:20px}
 .tabs{display:flex;margin-top:6px}
 .tabs button{flex:1;min-height:44px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);font-weight:600;font-size:14px;padding:0 4px;position:relative}
 .tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--court)}
-.tabs button.dot::after{content:"";position:absolute;top:9px;right:12%;width:8px;height:8px;border-radius:50%;background:var(--ball);border:1.5px solid var(--fg)}
+.tabs button.new::after{content:"";position:absolute;top:9px;right:12%;width:8px;height:8px;border-radius:50%;background:var(--ball);border:1.5px solid var(--fg)}
 .panel{display:flex;flex-direction:column;gap:16px}
 .panel[hidden]{display:none}
 main .card,main details,#notice{scroll-margin-top:190px}
@@ -325,10 +327,10 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
 
   <!-- PRACTICE: live speed, the last swing and where the ball went -->
   <section id="panel-practice" class="panel" role="tabpanel" aria-labelledby="tab-practice">
-    <section class="card meter" aria-live="polite">
+    <section class="card meter">
       <div class="meter-head"><h2>Racket speed</h2><b id="liveVal">0 °/s</b></div>
       <div class="track" aria-hidden="true"><div id="liveFill" class="fill"></div><div id="liveTick" class="tick"></div></div>
-      <p id="state" class="state">Pick a shot, press Start, then swing.</p>
+      <p id="state" class="state" aria-live="polite">Pick a shot, press Start, then swing.</p>
     </section>
 
     <section class="card" id="result" aria-live="polite">
@@ -344,14 +346,14 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
         <button class="chip" type="button" data-s="0.5" aria-pressed="true">½×</button>
         <button class="chip" type="button" data-s="1" aria-pressed="false">Full speed</button>
       </div>
-      <div class="aimrow"><button id="aimBtn" type="button">Set net direction</button><span id="aimTxt" class="small"></span></div>
+      <div class="aimrow"><button id="aimBtn" class="needaim" type="button" aria-describedby="aimTxt">Set net direction</button><span id="aimTxt" class="small"></span></div>
       <details class="more">
         <summary>Adjust the prediction</summary>
         <div>
           <div class="field"><label for="cDist" class="small">Distance from the net: <b id="cDistVal"></b></label><input id="cDist" type="range" min="1" max="9" step="0.5" value="4"></div>
           <div class="field"><label for="cH" class="small">Contact height: <b id="cHVal"></b></label><input id="cH" type="range" min="0.3" max="3" step="0.1" value="0.9"></div>
           <div class="field"><label for="cP" class="small">Ball power: <b id="cPVal"></b></label><input id="cP" type="range" min="60" max="140" step="5" value="100"></div>
-          <p class="small">Distance and height start from where this shot is usually played and from your height; changes are kept for each shot. Adjust Ball power until the landing spots match what you see on a real court. Ball speed comes from your hand speed and wrist rotation, the racket points the way the top of the phone points, and a typical spin is assumed for each shot. Left-right aim needs Set net direction; without it the ball goes straight, except the smash x4. <span id="courtFacts">The net is 88 cm high in the middle and the court is 10 m by 20 m.</span></p>
+          <p class="small">Distance and height start from where this shot is usually played and from your height; changes are kept for each shot. Adjust Ball power until the landing spots match what you see on a real court. Ball speed comes from your hand speed and wrist rotation, the racket points the way the top of the phone points, and a typical spin is assumed for each shot. Left-right aim needs Set net direction; until it is set, the ball is sent towards the target, so only depth is judged. The net direction turns red again after a few minutes or a set of swings, when the phone’s sense of direction may have drifted. <span id="courtFacts">The net is 88 cm high in the middle and the court is 10 m by 20 m.</span></p>
         </div>
       </details>
     </section>
@@ -445,7 +447,7 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
         <p><b>Speed:</b> your fastest racket speed. Gold in the sweet spot for the shot, silver anywhere in the target range, bronze just outside it. For drives, smashes and shots off the glass the sweet spot is the faster part of the range. For touch shots like the bandeja, lob and drop shot it is the middle of the range.</p>
         <p><b>Smoothness:</b> gold for one smooth push that is fastest 50–85% of the way through the swing. Each extra push, and peaking too early or too late, drops it a level.</p>
         <p><b>Swing medal:</b> 3 points for each gold, 2 for silver and 1 for bronze. 8 or 9 points wins gold, 6 or 7 silver, 4 or 5 bronze. The ball has to land in to win a swing medal.</p>
-        <p><b>Your medals:</b> each shot keeps only its best medal. A better swing upgrades it, and weaker swings never take it away. The totals count one medal per shot, so the aim is gold for all 22 shots. Points add up each shot's best medal: 3 for gold, 2 for silver, 1 for bronze.</p>
+        <p><b>Your medals:</b> each shot keeps only its best medal. A better swing upgrades it, and weaker swings never take it away. The totals count one medal per shot, so the aim is gold for all <span id="shotTotal">22</span> shots. Points add up each shot's best medal: 3 for gold, 2 for silver, 1 for bronze.</p>
         <p>Only real swings with your phone count. A demo swing shows what it would win, but never adds a medal. All time keeps your swings on this phone; This session shows today’s.</p>
       </div>
     </details>
@@ -478,7 +480,7 @@ dialog#shotDlg::backdrop{background:rgba(5,15,25,.55)}
     <button id="fsClose" type="button">Close</button>
   </div>
   <div class="fs-info"><p><span id="fsInfo"></span> <span id="fsLive" class="small"></span></p>
-    <div class="fs-acts"><button id="fsStart" class="primary" type="button">Start</button><button id="fsAim" type="button" aria-label="Set net direction">Net direction</button><button id="fsDemo" type="button" aria-label="Demo swing">Demo</button>
+    <div class="fs-acts"><button id="fsStart" class="primary" type="button">Start</button><button id="fsAim" class="needaim" type="button" aria-label="Set net direction (not set)">Net direction</button><button id="fsDemo" type="button" aria-label="Demo swing">Demo</button>
       <div class="seg" id="fsSpd" role="group" aria-label="Replay speed"><button class="chip" type="button" data-s="0.25" aria-pressed="false">¼×</button><button class="chip" type="button" data-s="0.5" aria-pressed="true">½×</button><button class="chip" type="button" data-s="1" aria-pressed="false">1×</button></div></div></div>
   <div class="fs-grid">
     <section class="fs-panel fs-chart"><h3>Speed</h3><canvas id="fsTrace" aria-label="Racket speed through the swing, with each separate push numbered"></canvas></section>
@@ -1035,6 +1037,12 @@ const player=()=>({H:S.height/100, hs:S.hand==='left'?-1:1});
 const curRes=()=>S.hist[S.cur]||null;
 S.netYaw=null;
 const AIM_HINT='To see your left-right aim: press Start, point the top of the phone at the net, then tap.';
+/* The phone works out which way it points from its gyroscope, with no compass, so "towards the net" slowly drifts:
+   a little with time and more with every hard swing. The net direction is trusted for AIM_MAX_SWINGS real swings or
+   AIM_MAX_MS, whichever comes first, then the button turns red so it is set again. Change these to suit your phone. */
+const AIM_MAX_SWINGS=10, AIM_MAX_MS=3*60*1000;
+const AIM_HARD=1800; // °/s: a swing this fast counts as two, because many phone gyros stop measuring at about 2,000°/s
+S.aimAt=0; S.aimUsed=0; S.aimWhy=null;
 
 function applyPos(){ // distance from each shot's usual position, contact height from your height; your own changes are kept
   const p=S._prefPos||{}, hd=contactHeights(S.height/100), pl=player();
@@ -1046,6 +1054,7 @@ function loadPrefs(){
     const p=JSON.parse(localStorage.getItem(PREF_KEY)||'null'); if(!p) return;
     if(p.shots) for(const k of ['padel','pickle']) if(SHOTS[p.shots[k]]&&sportOf(p.shots[k])===k) S.bySport[k].shot=p.shots[k];
     if(SHOTS[p.shot]&&sportOf(p.shot)==='padel') S.shot=p.shot;
+    if(p.shots&&SHOTS[p.shots.padel]&&sportOf(p.shots.padel)==='padel') S.shot=p.shots.padel; // kept even when pickleball was used last
     if(p.sport==='pickle') S._sport='pickle';
     if(p.device==='trainer') S.device='trainer';
     if(p.sens) S.sens=clamp(+p.sens,0.6,1.6);
@@ -1162,8 +1171,8 @@ const thr=()=>{ const lo=SHOTS[S.shot].speed[0]; // slow shots such as the chiqu
 /* ---------- sensors ---------- */
 async function startSession(){
   hideNotice();
-  if(!window.isSecureContext){ showNotice('Motion sensors only work on a secure (https) page. Open the page over https, or use Demo swing.'); return; }
-  if(typeof DeviceMotionEvent==='undefined'){ showNotice('This browser does not give access to motion sensors. Use Demo swing to try the app.'); return; }
+  if(!window.isSecureContext){ showNotice('Motion sensors only work on a secure (https) page. Open the page over https, or tap Demo.'); return; }
+  if(typeof DeviceMotionEvent==='undefined'){ showNotice('This browser does not give access to motion sensors. Tap Demo to try the app.'); return; }
   try{
     const asks=[];
     if(typeof DeviceMotionEvent.requestPermission==='function') asks.push(DeviceMotionEvent.requestPermission());
@@ -1177,15 +1186,15 @@ async function startSession(){
   $('startBtn').textContent='Stop'; $('startBtn').classList.add('running'); $('fsStart').textContent='Stop';
   setPill('Waiting',''); setState('Waiting for the motion sensors…');
   setTimeout(()=>{
-    if(S.running&&!S.gotMotion){ setPill('No sensor','warn'); showNotice('No motion data is coming in. This device may not have a gyroscope. Use Demo swing to try the app.'); }
+    if(S.running&&!S.gotMotion){ setPill('No sensor','warn'); showNotice('No motion data is coming in. This device may not have a gyroscope. Tap Demo to try the app.'); }
   },1800);
   wake(true); kick();
 }
 function stopSession(){
   window.removeEventListener('devicemotion',onMotion);
   window.removeEventListener('deviceorientation',onOrient);
-  S.running=false; S.cap=null; S.live=0; S.netYaw=null; // the sensors' heading may restart, so aim again next session
-  $('aimTxt').textContent=AIM_HINT;
+  S.running=false; S.cap=null; S.live=0; S.netYaw=null; S.aimWhy=null; // the sensors' heading may restart, so aim again next session
+  updateAimUI();
   $('startBtn').textContent='Start'; $('startBtn').classList.remove('running'); $('fsStart').textContent='Start';
   setPill('Idle',''); setState(S.hist.length?'Session paused. Press Start to carry on.':'Press Start, pick a shot, then swing.');
   wake(false); kick();
@@ -1193,13 +1202,40 @@ function stopSession(){
 function onOrient(e){ S.ori={a:e.alpha,b:e.beta,g:e.gamma}; }
 /* Aim needs to know which way the net is. Point the top of the phone at the net and tap: that heading becomes "straight". */
 function setNetDirection(){
-  const o=S.ori, msg=t=>{ $('aimTxt').textContent=t; setState(t); };
-  if(!S.running||o.b==null||o.g==null){ msg('Start a session first, then point the top of the phone at the net and tap Set net direction.'); return; }
+  const o=S.ori, msg=t=>{ $('aimTxt').textContent=aimShown=t; setState(t); };
+  if(!S.running){ msg('Press Start first, then point the top of the phone at the net and tap Set net direction.'); return; }
+  if(o.b==null||o.g==null){ msg('The phone is not sending tilt readings yet, so the net direction can’t be set. Check motion access is allowed, then try again.'); return; }
   const R=rotM(o.a||0,o.b,o.g), top=[R[0][1],R[1][1],R[2][1]];
   if(Math.abs(top[2])>0.8){ msg('Hold the phone more level, with the top pointing at the net, and tap again.'); return; }
-  S.netYaw=Math.atan2(top[0],top[1]);
-  msg('Net direction set. Each swing now shows your left-right aim on the court.');
+  S.netYaw=Math.atan2(top[0],top[1]); S.aimAt=performance.now(); S.aimUsed=0; S.aimWhy=null;
+  updateAimUI(); setState('Net direction set. Each swing now shows your left-right aim on the court.');
 }
+const AIM_WHY={
+  swings:'After a set of swings the phone’s sense of direction may have drifted.',
+  time:`After ${AIM_MAX_MS/60000} minutes the phone’s sense of direction may have drifted.`,
+  away:'The app was in the background, so the phone’s sense of direction may have changed.'
+};
+let aimShown=null;
+// red buttons while the net direction is missing or stale; the text under the button says how long it has left
+function updateAimUI(){
+  const set=S.netYaw!=null;
+  for(const id of ['aimBtn','fsAim']) $(id).classList.toggle('needaim',!set);
+  let txt;
+  if(set){ const sw=Math.max(0,AIM_MAX_SWINGS-S.aimUsed), ms=Math.max(0,AIM_MAX_MS-(performance.now()-S.aimAt));
+    txt=`Net direction set. It turns red again after ${sw} more swing${sw===1?'':'s'} or ${ms>=60000?Math.ceil(ms/60000)+' min':'less than a minute'}, when the sensors may have drifted.`; }
+  else txt=S.aimWhy?`${AIM_WHY[S.aimWhy]} Point the top of the phone at the net and tap Set net direction again.`:AIM_HINT;
+  if(txt===aimShown) return; aimShown=txt;
+  $('aimTxt').textContent=txt;
+  $('fsAim').setAttribute('aria-label',set?'Set net direction again':'Set net direction (not set)');
+}
+// forget the net direction; returns true if there was one
+function expireAim(why,quiet){
+  if(S.netYaw==null) return false;
+  S.netYaw=null; S.aimWhy=why; updateAimUI();
+  if(!quiet&&!S.cap&&!S.demo) setState(`${AIM_WHY[why]} Set the net direction again to keep measuring left-right aim.`);
+  return true;
+}
+function checkAimAge(quiet){ return S.netYaw!=null&&performance.now()-S.aimAt>=AIM_MAX_MS&&expireAim('time',quiet); }
 function onMotion(e){
   if(!S.running||S.demo) return;
   const rr=e.rotationRate; if(!rr||(rr.alpha==null&&rr.beta==null&&rr.gamma==null)) return;
@@ -1259,7 +1295,7 @@ function demoSamples(k){
 function startDemo(){
   if(S.demo) return;
   primeSpeech(); hideNotice();
-  S.cap=null; S.demo={samples:demoSamples(S.shot), t0:null, i:0};
+  S.cap=null; S.demo={samples:demoSamples(S.shot), shot:S.shot, t0:null, i:0};
   setPill('Demo',''); setState(`Demo ${SHOTS[S.shot].label.toLowerCase()}…`); kick();
 }
 function stepDemo(ts){
@@ -1271,9 +1307,9 @@ function stepDemo(ts){
     S.live=q.g; d.i++;
   }
   if(d.i>=s.length){
-    S.demo=null; S.live=0;
+    S.demo=null; S.live=0; S.buf=[]; // keep the demo out of the next real swing's lead-in
     if(S.running&&S.gotMotion) setPill('Live','live'); else if(S.running) setPill('Waiting',''); else setPill('Idle','');
-    const r=analyze(s,S.shot,100);
+    const r=analyze(s,d.shot,100); // the shot the demo was made for, even if another was picked meanwhile
     if(r) addResult(r,true);
   }
 }
@@ -1291,6 +1327,7 @@ function frame(ts){
   }
   if(S.anim){ drawCourt(ts); more=true; }
   if(TS.playing&&TS.visible&&!FS.open){ stepTech(ts); more=true; }
+  if(S.netYaw!=null&&!checkAimAge()) updateAimUI(); // counts down, then turns the button red
   if(more) requestAnimationFrame(frame); else rafOn=false;
 }
 function updateMeter(){
@@ -1303,14 +1340,18 @@ function placeTick(){ $('liveTick').style.left=`${SHOTS[S.shot].speed[0]/METER_M
 
 /* ---------- results ---------- */
 function addResult(r,demo){
+  if(!demo) checkAimAge(true); // a net direction that has timed out is not used for this swing
   r.demo=demo; r.at=new Date(); r.hs=player().hs; r.netYaw=demo?0:S.netYaw; // demo swings are made facing the net
+  // each real swing that used the net direction counts towards it going stale; a very fast swing counts twice
+  r.aimGone=false;
+  if(!demo&&S.netYaw!=null){ S.aimUsed+=r.peak>=AIM_HARD?2:1; if(S.aimUsed>=AIM_MAX_SWINGS) r.aimGone=expireAim('swings',true); else updateAimUI(); }
   S.hist.push(r); S.cur=S.hist.length-1;
   r.result=outcomeWords(r);
   awardMedal(r); S.freshMedal=true;
-  setState(`${SHOTS[r.shot].label}: ${r.score}. ${r.result?r.result+'. ':''}${r.tips[0][0]}`);
+  setState(`${SHOTS[r.shot].label}: ${r.score}. ${r.result?r.result+'. ':''}${r.tips[0][0]}${r.aimGone?' Set the net direction again: the sensors may have drifted.':''}`);
   renderResult(); renderHist();
   fitPathCam(); fitPathCam(fsPathOrbit); refreshPathViews(); play();
-  if(S.tab&&S.tab!=='practice') $('tab-practice').classList.add('dot');
+  if(S.tab&&S.tab!=='practice') $('tab-practice').classList.add('new');
   renderMedals();
   speak(r);
 }
@@ -1320,22 +1361,25 @@ function primeSpeech(){
   try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); speechReady=true; }catch(e){}
 }
 /* Where the predicted ball goes, in a few words: in, net, or glass. Uses the same prediction as the court replay. */
-// a serve that lands in but in the wrong place: padel past the service line; pickleball in the kitchen (line included) or the wrong service court
+// a serve that lands in but in the wrong place: padel past the service line; pickleball in the kitchen (line included);
+// either sport in the wrong service court
 function serveFault(shot,sim,target){
-  if(sim.outcome!=='in'||!sim.land) return null;
+  if(sim.outcome!=='in'||!sim.land||(shot!=='serve'&&shot!=='pk_serve')) return null;
   if(shot==='serve'&&sim.land[1]>COURT.svc) return 'long';
-  if(shot==='pk_serve'){ if(sim.land[1]<=COURT.nvz) return 'kitchen'; if(target&&sim.land[0]*Math.sign(target[0]||-1)<0) return 'box'; }
+  if(shot==='pk_serve'&&sim.land[1]<=COURT.nvz) return 'kitchen';
+  if(target&&sim.land[0]*Math.sign(target[0]||-1)<0) return 'box';
   return null;
 }
+const metres=n=>`${n} metre${n===1?'':'s'}`;
 const FAULT_WORDS={long:'Fault, the serve is long',kitchen:'Fault, the serve lands in the kitchen',box:'Fault, the serve lands in the wrong service court'};
 function outcomeWords(r){
   try{
     const sim=courtScene(r).sim, fault=serveFault(r.shot,sim,courtScene(r).target);
     if(fault) return FAULT_WORDS[fault];
-    if(sim.outcome==='out'){ const m=Math.max(sim.long,sim.wide); return `Out, ${m<0.25?'just':(Math.round(m*2)/2)+' metres'} ${sim.long>=sim.wide?'long':'wide'}`; }
+    if(sim.outcome==='out'){ const m=Math.max(sim.long,sim.wide); return `Out, ${m<0.25?'just':metres(Math.round(m*2)/2)} ${sim.long>=sim.wide?'long':'wide'}`; }
     if(sim.outcome==='in'){
       const pre=sim.ownGlassZ!=null?'Off your glass and in':'In';
-      const sc=courtScene(r), tgt=sc.tdist==null?'':sc.tdist<1?', on target':`, ${(Math.round(sc.tdist*2)/2).toString()} metres off target, ${missWords(sc)}`;
+      const sc=courtScene(r), tgt=sc.tdist==null?'':sc.tdist<1?', on target':`, ${metres(Math.round(sc.tdist*2)/2)} off target, ${missWords(sc)}`;
       if(sim.overSide) return `${pre}, then out over the side wall, point won`;
       if(sim.overWall) return `${pre}, then out over the back wall, point won`;
       if(sim.glassZ!=null) return `${pre}, then off the back glass${tgt}`;
@@ -1348,7 +1392,7 @@ function outcomeWords(r){
 }
 function speak(r){
   if(!$('speak').checked||!('speechSynthesis' in window)) return;
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.medalX&&r.medalX.newBest?'New best, '+TIER[r.medal.m].toLowerCase()+' medal. ':''}${r.result?r.result+'. ':''}Score ${r.score}. ${r.tips[0][1]}.`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(`${r.medalX&&r.medalX.newBest?'New best, '+TIER[r.medal.m].toLowerCase()+' medal. ':''}${r.result?r.result+'. ':''}Score ${r.score}. ${r.tips[0][1]}.${r.aimGone?' Set the net direction again.':''}`); u.rate=1.05; speechSynthesis.speak(u); }catch(e){}
 }
 function renderResult(){
   const el=$('result'), r=curRes();
@@ -1492,7 +1536,7 @@ function medalList(){ return (S.medalScope==='all'?MEDALS:S.hist.filter(h=>h.med
 function renderMedals(){
   const L=medalList(), all=S.medalScope==='all', ALL=SHOT_GROUPS.flatMap(g=>g[1]);
   for(const b of $('medalScope').children) b.setAttribute('aria-pressed',String(b.dataset.scope===(all?'all':'session')));
-  $('medalResetRow').hidden=!all||!MEDALS.length;
+  $('medalResetRow').hidden=!all||!MEDALS.length; $('shotTotal').textContent=ALL.length;
   const by={}; for(const x of L) (by[x.k]=by[x.k]||[]).push(x);
   const top=k=>by[k]?by[k].reduce((m,x)=>Math.max(m,x.m),0):0;
   const cnt=t=>ALL.filter(k=>top(k)===t).length, pts=ALL.reduce((a,k)=>a+top(k),0), tried=ALL.filter(k=>by[k]).length;
@@ -1645,7 +1689,7 @@ function drawPath3d(c,orbit,inPage,tau){
     ctx.fillStyle=K.fg; if(dot3(ctx,vw,hand,0.02,3.5)) ctx.fill();
   }else{
     ctx.fillStyle=K.muted; ctx.font='14px Inter, system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillText(r?'This swing has no tilt data, so no path can be drawn.':'Swing, or tap Demo swing, to see your path.',w/2,h/2);
+    ctx.fillText(r?'This swing has no tilt data, so no path can be drawn.':'Swing, or tap Demo, to see your path.',w/2,h/2);
   }
   let txt='';
   if(cur&&tgt){
@@ -1679,7 +1723,7 @@ function swingFrames(r,L,pl){
     top=fill(P.top).map(q=>V.yaw(q,L.heading));
     face=fill(P.face).map(q=>V.yaw(q,L.heading));
   }else{
-    const e=L.elev*Math.PI/180, dir=[0,Math.cos(e),Math.sin(e)], cum=[0];
+    const e=L.elev*Math.PI/180, az=(L.az||0)*Math.PI/180, dir=[Math.cos(e)*Math.sin(az),Math.cos(e)*Math.cos(az),Math.sin(e)], cum=[0];
     for(let i=1;i<n;i++) cum.push(cum[i-1]+(r.gs[i]+r.gs[i-1])/2*(t[i]-t[i-1]));
     const tot=cum[n-1]||1, c0=cum[pk];
     pts=cum.map(c=>V.mul(dir,(c-c0)/tot*1.3));
@@ -1705,14 +1749,21 @@ function courtScene(r){
   const pos=S.pos[r.shot], pl=player(), key=[pos.d,pos.h,S.power,pl.H,pl.hs,r.netYaw].join('|');
   if(r._sc&&r._sc.key===key) return r._sc;
   const ph=SHOT_PHYS[r.shot], L0=estimateLaunch(r,pl), spot=shotSpot(r.shot,pl), cx=spot.x;
-  // left-right aim: the launch direction compared with the net direction you set (demo swings are made facing the net)
-  let az=ph.az||0, rot=L0.heading+(ph.backward?Math.PI:0), aimed=false;
+  // left-right aim: the launch direction compared with the net direction you set (demo swings are made facing the net).
+  // Without a net direction left-right can't be measured, so the ball is sent towards the target and only depth is judged,
+  // as the medals already do. (Before, it went straight down the court, so cross-court shots looked metres off target
+  // and every pickleball serve landed in the wrong service court.)
+  let az, rot, aimed=false;
   if(r.netYaw!=null&&L0.fromSensors){
     const rel=Math.atan2(Math.sin(L0.heading-r.netYaw),Math.cos(L0.heading-r.netYaw));
     const a=ph.backward?Math.PI-rel:rel; // contrapared: measured from your own back glass
     az=clamp(Math.atan2(Math.sin(a),Math.cos(a))*180/Math.PI,-50,50); rot=r.netYaw; aimed=true;
+  }else if(ph.backward){ az=0; rot=L0.heading+Math.PI; }
+  else{
+    az=ph.az!=null?ph.az*pl.hs:clamp(Math.atan2(spot.target[0]-cx,spot.target[1]+pos.d)*180/Math.PI,-50,50); // x4 angle mirrored for left-handers
+    rot=L0.heading-az*Math.PI/180; // turn the swing so it points the way the ball goes
   }
-  const L=Object.assign({},L0,{heading:rot});
+  const L=Object.assign({},L0,{heading:rot,az});
   const C=[cx,-pos.d,pos.h];
   const sim=simulateBall(L,{dist:pos.d,h:pos.h,power:S.power,x:cx,az,backward:ph.backward});
   const sw=swingFrames(r,L,pl);
@@ -1721,7 +1772,7 @@ function courtScene(r){
   const high=pos.h>pl.H*0.95;
   // where the ball comes from before contact
   const sh=r.shot, G=-COURT.halfLen+0.05;
-  const inc=sh==='serve'?{from:[C[0]-0.1*pl.hs,C[1]+0.15,0.04],arc:0.15,T:0.3}  // rising after your own bounce
+  const inc=sh==='serve'||sh==='pk_serve'?{from:[C[0]-0.1*pl.hs,C[1]+0.15,0.04],arc:0.15,T:0.3}  // rising after your own bounce
     :sh==='bajada'?{from:[C[0]+0.2*pl.hs,G,1.8],arc:0.3,T:0.6}                     // off the back glass
     :sh==='fwall'||sh==='bwall'?{from:[C[0]+0.1*pl.hs,G,1.1],arc:0.3,T:0.6}
     :sh==='dwall'?{from:[COURT.halfWid-0.05,C[1]-0.6,1.2],arc:0.2,T:0.55}           // out of the corner, off the side glass
@@ -1784,7 +1835,8 @@ function outcomeHTML(sc,r){
   }else body='It flies over the back wall without bouncing.';
   if(sc.tdist!=null) body+=sc.tdist<1?' On target.':` It lands ${sc.tdist.toFixed(1)} m from the target, ${missWords(sc)}.`;
   const aimTxt=sc.aimed?(Math.abs(sc.az)<1?' Aimed straight down the court.':` Aimed ${Math.abs(Math.round(sc.az))}° to the ${sc.az>0?'right':'left'}.`)
-    :r.demo?'':(r.netYaw==null?' Set the net direction to see your left-right aim.':'');
+    :r.demo||r.netYaw!=null?'':SHOT_PHYS[r.shot].backward?' Set the net direction to see your left-right aim.'
+    :' No net direction was set, so left-right is assumed on target and only depth counts.';
   const info=`Ball about ${Math.round(sim.v0*3.6)} km/h, leaving the racket ${Math.abs(Math.round(L.elev))}° ${L.elev>=0?'upward':'downward'}, with ${SHOT_PHYS[r.shot].spinTxt}.${aimTxt}`;
   const note=L.fromSensors?'':' This swing has no tilt data, so a typical launch angle for the shot is used.';
   return `<b class="${ok?'ok':'no'}">${head}.</b> ${body} <span class="small">${info}${note}</span>`;
@@ -1801,7 +1853,7 @@ function updateCourtCard(){
   $('cDist').value=pos.d; $('cH').value=pos.h; $('cP').value=Math.round(S.power*100);
   $('cDistVal').textContent=`${pos.d} m`; $('cHVal').textContent=`${pos.h.toFixed(1)} m`; $('cPVal').textContent=`${Math.round(S.power*100)}%`;
   $('playBtn').disabled=!r;
-  $('shotTxt').innerHTML=r?outcomeHTML(courtScene(r),r):'Swing, or tap Demo swing, to see where the ball would land.';
+  $('shotTxt').innerHTML=r?outcomeHTML(courtScene(r),r):'Swing, or tap Demo, to see where the ball would land.';
 }
 function play(){
   const r=curRes(); if(!r||$('courtCard').hidden) return;
@@ -2837,7 +2889,7 @@ function drawFS(){
   if(!FS.open) return;
   const r=curRes();
   $('fsInfo').textContent=r?`${SHOTS[r.shot].label} · swing ${S.cur+1} of ${S.hist.length} · ${r.score}/100${r.medalX&&r.medalX.newBest?' · new best: '+TIER[r.medal.m].toLowerCase()+' medal':''}${r.result?' · '+r.result:''}`
-    :S.running?`Waiting for your first ${SHOTS[S.shot].label.toLowerCase()}…`:'No swings yet. Press Start, or tap Demo swing.';
+    :S.running?`Waiting for your first ${SHOTS[S.shot].label.toLowerCase()}…`:'No swings yet. Press Start, or tap Demo.';
   $('fsPrev').disabled=S.cur<=0; $('fsNext').disabled=S.cur>=S.hist.length-1;
   drawTrace($('fsTrace'),true);
   if(!S.anim) renderCourt($('fsCourt'),fsCourtOrbit,Infinity);
@@ -2858,7 +2910,7 @@ function closeFS(){
 }
 $('fsOpen').addEventListener('click',openFS);
 $('aimBtn').addEventListener('click',setNetDirection);
-$('aimTxt').textContent=AIM_HINT;
+updateAimUI();
 $('fsTop').addEventListener('click',()=>{ primeSpeech(); openFS(); });
 $('fsDemo').addEventListener('click',startDemo);
 $('fsAim').addEventListener('click',setNetDirection);
@@ -2967,7 +3019,7 @@ $('medalReset').addEventListener('click',()=>{
 /* tabs: Practice, Learn, Medals, History, Settings */
 function showTab(name){
   if(S.tab&&S.tab!==name) window.scrollTo(0,0);
-  for(const t of document.querySelectorAll('.tabs [role="tab"]')){ const on=t.dataset.tab===name; t.setAttribute('aria-selected',String(on)); t.tabIndex=on?0:-1; if(on) t.classList.remove('dot'); }
+  for(const t of document.querySelectorAll('.tabs [role="tab"]')){ const on=t.dataset.tab===name; t.setAttribute('aria-selected',String(on)); t.tabIndex=on?0:-1; if(on) t.classList.remove('new'); }
   for(const p of document.querySelectorAll('[role="tabpanel"]')) p.hidden=p.id!=='panel-'+name;
   S.tab=name; savePrefs();
   if(name==='medals') renderMedals();
@@ -3020,7 +3072,10 @@ $('sens').addEventListener('input',()=>{ S.sens=+$('sens').value; $('sensVal').t
 $('speak').addEventListener('change',savePrefs);
 window.addEventListener('resize',()=>{ clearTimeout(window._rz); window._rz=setTimeout(redrawAll,120); });
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll); }catch(e){}
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.running) wake(true); });
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden') expireAim('away'); // the sensors' heading may restart while the app is away
+  else if(S.running) wake(true);
+});
 
 loadPrefs(); applyPos();
 S.bySport.padel.shot=S.shot; buildShots(); placeTick(); $('shotName').textContent=$('fsShotName').textContent=SHOTS[S.shot].label;
